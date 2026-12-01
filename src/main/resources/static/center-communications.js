@@ -1,12 +1,22 @@
 const centerCommunications = (() => {
     const $ = selector => document.querySelector(selector);
     let version = 0, ready = false, sequence = 0;
+    let configurations = [];
     function update() {
         const selected = $("#center-communication-mode").value === "SELECTED";
         $("#center-communication-options").hidden = !selected;
-        $("#center-communication-warning").textContent = selected
-            && !$("#center-communication-options").querySelector("input:checked")
-            ? (globalThis.aprswcI18n?.mark("no-communication-methods-selected-this-welcome-c.9dfcd2a2") ?? "No communication methods selected. This Welcome Center will not communicate.") : "";
+        const checked = [...$("#center-communication-options").querySelectorAll("input:checked")];
+        const callsign = $('#center-form input[name="callsign"]').value;
+        const incompatible = /^[A-Z0-9]{3,9}(?:-[A-Z0-9]{1,2})?$/i.test(callsign) && callsign.length <= 9
+            && !/^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$/i.test(callsign)
+            ? configurations.filter(c => ["KISS_TCP", "KISS_SERIAL", "KENWOOD_SERIAL"].includes(c.type)
+                && (!selected || checked.some(input => input.dataset.instanceId === c.id)))
+            : [];
+        const labels = incompatible.map(c => c.label).join(", ");
+        $("#center-communication-warning").textContent = selected && !checked.length
+            ? (globalThis.aprswcI18n?.mark("no-communication-methods-selected-this-welcome-c.9dfcd2a2") ?? "No communication methods selected. This Welcome Center will not communicate.")
+            : labels ? (globalThis.aprswcI18n?.mark("center.callsign-incompatible-routes", [labels])
+                ?? `These methods will skip transmissions for this callsign because it cannot be encoded in AX.25: ${labels}`) : "";
     }
     async function load(center) {
         const request = ++sequence;
@@ -15,6 +25,7 @@ const centerCommunications = (() => {
         $("#center-communication-mode").value = center?.communicationMode || "ALL";
         version = center?.routingVersion || 0;
         $("#center-communication-options").replaceChildren();
+        configurations = [];
         $("#center-communication-message").textContent = (globalThis.aprswcI18n?.mark("loading-communication-methods.51079dfb") ?? "Loading communication methods...");
         update();
         try {
@@ -22,6 +33,7 @@ const centerCommunications = (() => {
             if (request !== sequence) return;
             const selected = new Set(center?.communicationInstanceIds || []);
             const available = new Set();
+            configurations = instances.map(entry => entry.configuration);
             for (const entry of instances) {
                 const c = entry.configuration;
                 available.add(c.id);
@@ -58,6 +70,7 @@ const centerCommunications = (() => {
     }
     $("#center-communication-mode").addEventListener("change", update);
     $("#center-communication-options").addEventListener("change", update);
+    $('#center-form input[name="callsign"]').addEventListener("input", update);
     $("#refresh-center-communications").addEventListener("click", refresh);
     return { load, refresh, isReady: () => ready, value: () => ({
         communicationMode: $("#center-communication-mode").value,

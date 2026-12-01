@@ -63,6 +63,7 @@ public class PointOfInterestBeaconProcessor {
             var old = event.previous();
             var current = event.current();
             if (old != null
+                    && old.up()
                     && (current == null
                             || !current.up()
                             || !old.name().equals(current.name())

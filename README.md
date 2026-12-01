@@ -511,9 +511,11 @@ Packets and positions are still stored globally. Commands received on excluded m
 
 Use **Points of Interest** on a Welcome Center card to create, edit, or delete its points of interest. Enter coordinates in APRS notation or decimal degrees, or choose a location on the map. Points of Interest may be outside the center's regions.
 
-Names contain 1-9 letters or digits and are stored uppercase. Each name must be unique across all local Points of Interest and Welcome Center object names. Descriptions allow up to 40 printable ASCII characters. Supply a one-character APRS symbol code and a symbol table ID (`/`, `\`, or a letter/digit overlay).
+Names can contain 1–9 letters or digits, use a callsign format such as `CMARA-LR`, or use a frequency format such as `146.52-ab`. The total limit is nine characters. Callsign-style and alphanumeric names are stored uppercase. Each name must be unique, ignoring case, across all local Points of Interest and Welcome Center object names. Descriptions allow up to 40 printable ASCII characters. Supply a one-character APRS symbol code and a symbol table ID (`/`, `\`, or a letter/digit overlay).
 
-Points of Interest transmit using their Welcome Center's callsign **Make temporarily unavailable** marks the APRS object DOWN. A closed Welcome Center also makes its Points of Interest DOWN; reopening preserves each Points of Interest's temporary-unavailability setting.
+Points of Interest transmit using their Welcome Center's callsign. Welcome Center callsigns can have a one- or two-character alphanumeric SSID within the nine-character total limit. APRS-IS and TNC2 text connections can carry callsigns such as `CMARA-23` and `CMARA-LR`. KISS and Kenwood routes are skipped for callsigns outside the AX.25 format. The Welcome Center editor lists those routes.
+
+**Make temporarily unavailable** marks the APRS object DOWN. A closed Welcome Center also makes its Points of Interest DOWN. Reopening preserves each Point of Interest's temporary-unavailability setting.
 
 ## Installation
 
@@ -522,7 +524,7 @@ Points of Interest transmit using their Welcome Center's callsign **Make tempora
 APRS Welcome Center does not require an installation, but installation scripts are provided in GitHub to easily download and configure it to run on Linux and Windows.  
 
 
-APRS Welcome Center may also be installed and configured using the apt install command using a downloaded .deb file or from a public repository.
+APRS Welcome Center may also be installed and configured using the apt install command using a downloaded .deb file or from a public repository.        mm
 
 
 See aprswc_installer.bat for Microsoft Windows and aprswc_installer.sh for Linux.  Both are located included in each release, and are located in source in .\installers\windows and ./installers/linux.

@@ -185,6 +185,7 @@ public class CommunicationInstanceManager {
             var w = workers.get(UUID.fromString(id));
             UUID owner = routing.senderCenter(from);
             return w != null
+                    && (owner == null || AprsCallsign.supportsSource(w.config.type(), from))
                     && w.send(
                             t -> t.sendMessage(from, to, content),
                             () -> permitted.getAsBoolean()
@@ -201,6 +202,7 @@ public class CommunicationInstanceManager {
             var worker = workers.get(UUID.fromString(id));
             UUID owner = routing.senderCenter(from);
             return worker != null
+                    && (owner == null || AprsCallsign.supportsSource(worker.config.type(), from))
                     && worker.send(
                             t -> t.sendStatus(from, content),
                             () -> permitted.getAsBoolean() && routing.permits(owner, id),
@@ -232,16 +234,20 @@ public class CommunicationInstanceManager {
 
     public void sendBulletin(UUID centerId, String from, String to, String content, BooleanSupplier permitted) {
         UUID owner = centerId == null ? routing.senderCenter(from) : centerId;
-        workers.forEach((id, w) -> w.send(
-                t -> t.sendMessage(from, to, content),
-                () -> permitted.getAsBoolean() && routing.permits(owner, id.toString()),
-                () -> {}));
+        workers.forEach((id, w) -> {
+            if (owner != null && !AprsCallsign.supportsSource(w.config.type(), from)) return;
+            w.send(
+                    t -> t.sendMessage(from, to, content),
+                    () -> permitted.getAsBoolean() && routing.permits(owner, id.toString()),
+                    () -> {});
+        });
     }
 
     public void sendObject(ObjectBeacon beacon) {
         workers.forEach((id, w) -> {
             if (beacon.getTargetInstanceIds() != null
                     && !beacon.getTargetInstanceIds().contains(id)) return;
+            if (!AprsCallsign.supportsSource(w.config.type(), beacon.getCallsignFrom())) return;
             w.send(
                     t -> t.sendObject(beacon),
                     () -> beacon.isTransmissionPermitted()

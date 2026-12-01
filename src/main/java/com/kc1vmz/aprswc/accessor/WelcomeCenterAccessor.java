@@ -17,6 +17,7 @@
  */
 package com.kc1vmz.aprswc.accessor;
 
+import com.kc1vmz.aprswc.communication.AprsCallsign;
 import com.kc1vmz.aprswc.communication.CenterCommunicationRouting;
 import com.kc1vmz.aprswc.communication.CommunicationScope;
 import com.kc1vmz.aprswc.constants.AprsSymbols;
@@ -131,6 +132,8 @@ public class WelcomeCenterAccessor {
         if (value.getStatus() == null) value.setStatus(WelcomeCenterStatus.OPEN);
         return Mono.fromCallable(() -> transactions.execute(tx -> {
                     pois.lockNames();
+                    PointOfInterestService.validateSender(value.getCallsign());
+                    value.setCallsign(AprsCallsign.normalize(value.getCallsign()));
                     pois.validateCenterName(value.getCallsign());
                     routing.validate(value);
                     value.setRoutingVersion(0);
@@ -173,12 +176,14 @@ public class WelcomeCenterAccessor {
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
                     var previous = WelcomeCenterSnapshot.of(existing);
                     var previousPois = pois.beforeCenterChange(existing);
+                    PointOfInterestService.validateSender(value.getCallsign());
+                    String callsign = AprsCallsign.normalize(value.getCallsign());
                     routing.update(existing, value);
                     existing.setStatus(value.getStatus());
                     existing.setName(value.getName());
                     existing.setDescription(value.getDescription());
-                    pois.validateCenterName(value.getCallsign());
-                    existing.setCallsign(value.getCallsign());
+                    pois.validateCenterName(callsign);
+                    existing.setCallsign(callsign);
                     existing.setOwnerName(value.getOwnerName());
                     existing.setOwnerCallsign(value.getOwnerCallsign());
                     existing.setOrganizationName(value.getOrganizationName());

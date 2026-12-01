@@ -67,6 +67,10 @@ class ScopedTransmissionTest {
         var pendingB = new AtomicReference<BooleanSupplier>();
         for (var entry : Map.of(a, pendingA, b, pendingB).entrySet()) {
             var worker = mock(ManagedPacketListener.class);
+            var instance = new CommunicationInstance();
+            instance.setId(entry.getKey());
+            instance.setType(entry.getKey().equals(a) ? "APRS_IS" : "KISS_TCP");
+            ReflectionTestUtils.setField(worker, "config", CommunicationConfig.from(instance));
             when(worker.send(any(), any(BooleanSupplier.class), any())).thenAnswer(invocation -> {
                 entry.getValue().set(invocation.getArgument(1));
                 return true;
@@ -94,6 +98,23 @@ class ScopedTransmissionTest {
         assertThat(pendingA.get().getAsBoolean()).isTrue();
         when(workers.get(a).health()).thenReturn("STOPPED");
         assertThat(pendingA.get().getAsBoolean()).isFalse();
+        center.setCommunicationMode("ALL");
+        for (boolean active : new boolean[] {true, false}) {
+            pendingA.set(null);
+            pendingB.set(null);
+            manager.sendObject(new ObjectBeacon(
+                    "LANDMARK",
+                    "N1TEST-LR",
+                    "07258.30W",
+                    "4336.50N",
+                    "c",
+                    "/",
+                    "POI",
+                    active,
+                    CommunicationScope.of(center)));
+            assertThat(pendingA.get().getAsBoolean()).isTrue();
+            assertThat(pendingB.get()).isNull();
+        }
         manager.stop();
     }
 }

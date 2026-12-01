@@ -48,6 +48,7 @@ class PointOfInterestBeaconProcessorTest {
                 false,
                 null);
         processor.afterCommit(new Changed(null, down));
+        processor.afterCommit(new Changed(down, down));
         verifyNoInteractions(queue);
         processor.afterCommit(new Changed(null, up));
         var capture = ArgumentCaptor.forClass(ObjectBeacon.class);

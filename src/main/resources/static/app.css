@@ -922,7 +922,6 @@ legend {
 .poi-availability input { width: auto; }
 .center-card-actions { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); }
 .center-card-actions button { min-width: 0; }
-#poi-pick-location { margin-top: 1rem; }
 #poi-location-map { color-scheme: light; }
 .poi-toolbar { justify-content: flex-end; flex-wrap: wrap; }
 .center-communication-option { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }

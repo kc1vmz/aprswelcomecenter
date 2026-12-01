@@ -184,4 +184,11 @@ ALTER TABLE application_settings DROP COLUMN IF EXISTS kiss_port;
     <changeSet id="030-information-response-language" author="aprswc">
         <sql>ALTER TABLE application_settings ADD COLUMN information_response_language VARCHAR(8) DEFAULT 'en' NOT NULL;</sql>
     </changeSet>
+    <changeSet id="031-poi-callsign-names" author="aprswc" dbms="h2">
+        <sql>
+            ALTER TABLE points_of_interest ADD CONSTRAINT ck_poi_object_name
+                CHECK (REGEXP_LIKE(name, '^([A-Z0-9]{1,9}|[A-Z0-9]{3,7}-[A-Z0-9]{1,2}|[0-9]{3}[.][0-9]{1,3}(-[A-Za-z0-9]{0,2})?)$'));
+            ALTER TABLE points_of_interest DROP CONSTRAINT ck_poi_name;
+        </sql>
+    </changeSet>
 </databaseChangeLog>

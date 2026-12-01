@@ -123,6 +123,31 @@ class PointOfInterestControllerTest {
     }
 
     @Test
+    void callsignNamesAndExtendedCenterSsidsUseSeparateObjectAndSourceFields() {
+        var center = center("n6poi-lr");
+        assertThat(center.getCallsign()).isEqualTo("N6POI-LR");
+        var poi = create(center, "cmara-23", false);
+        assertThat(poi.name()).isEqualTo("CMARA-23");
+        assertThat(snapshot(poi).callsignFrom()).isEqualTo("N6POI-LR");
+
+        client.post()
+                .uri(path(center))
+                .bodyValue(edit(null, "n6poi-lr", false))
+                .exchange()
+                .expectStatus()
+                .isEqualTo(409);
+
+        center.setCallsign("n6poi-23");
+        client.put()
+                .uri("/api/v1/welcome-centers/" + center.getId())
+                .bodyValue(center)
+                .exchange()
+                .expectStatus()
+                .isOk();
+        assertThat(snapshot(poi).callsignFrom()).isEqualTo("N6POI-23");
+    }
+
+    @Test
     void frequencyNamesPreserveSuffixCaseAndRejectCaseInsensitiveDuplicates() {
         var c = center("N6FREQ");
         for (String name : List.of("146.5", "146.520", "146.52-", "146.52-a", "146.52-aB", "146.520-z", "146.53-9")) {
@@ -280,10 +305,9 @@ class PointOfInterestControllerTest {
 
     @Test
     void validatesSenderCoordinatesSymbolsAndTextWithoutPersistingOrPublishing() {
-        var invalid = center("TOOLONG9");
         client.post()
-                .uri(path(invalid))
-                .bodyValue(edit(null, "VALIDNAME", false))
+                .uri("/api/v1/welcome-centers")
+                .bodyValue(Map.of("name", "Invalid source", "callsign", "N5POI-123", "status", "OPEN"))
                 .exchange()
                 .expectStatus()
                 .isBadRequest();
@@ -309,7 +333,7 @@ class PointOfInterestControllerTest {
                 .exchange()
                 .expectStatus()
                 .isOk();
-        c.setCallsign("TOOLONG8");
+        c.setCallsign("N5POI-123");
         client.put()
                 .uri("/api/v1/welcome-centers/" + c.getId())
                 .bodyValue(c)

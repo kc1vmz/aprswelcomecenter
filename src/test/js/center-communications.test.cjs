@@ -52,3 +52,20 @@ test('explicit empty selection stays SELECTED and preserves its version', async 
     assert.equal(ui.editor.isReady(), true);
     assert.match(ui.get('#center-communication-warning').textContent, /No communication methods selected/);
 });
+
+test('extended callsigns warn only about selected AX.25 routes', async () => {
+    const ui = setup([
+        {configuration:{id:'is', label:'APRS-IS', type:'APRS_IS', state:'ACTIVE'}},
+        {configuration:{id:'kiss', label:'KISS radio', type:'KISS_TCP', state:'ACTIVE'}},
+        {configuration:{id:'text', label:'TNC2 bridge', type:'TNC2_TCP', state:'ACTIVE'}}
+    ]);
+    await ui.editor.load(null);
+    const callsign = ui.get('#center-form input[name="callsign"]');
+    callsign.value = 'CMARA-LR';
+    callsign.listeners.input();
+    assert.match(ui.get('#center-communication-warning').textContent, /AX\.25: KISS radio$/);
+    ui.get('#center-communication-options').children[0].children[0].checked = true;
+    ui.get('#center-communication-mode').value = 'SELECTED';
+    ui.get('#center-communication-mode').listeners.change();
+    assert.equal(ui.get('#center-communication-warning').textContent, '');
+});

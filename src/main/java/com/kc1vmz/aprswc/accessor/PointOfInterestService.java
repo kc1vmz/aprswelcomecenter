@@ -17,6 +17,7 @@
  */
 package com.kc1vmz.aprswc.accessor;
 
+import com.kc1vmz.aprswc.communication.AprsCallsign;
 import com.kc1vmz.aprswc.communication.CommunicationScope;
 import com.kc1vmz.aprswc.constants.AprsSymbols;
 import com.kc1vmz.aprswc.database.*;
@@ -119,11 +120,11 @@ public class PointOfInterestService {
     }
 
     public static void validateSender(String callsign) {
-        if (callsign == null || !callsign.toUpperCase(Locale.ROOT).matches("[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?"))
+        if (!AprsCallsign.isTextAddress(callsign))
             throw new ApiFailure(
                     HttpStatus.BAD_REQUEST,
                     "WELCOME_CENTER_CALLSIGN_MUST_HAVE_1_6_LETTERS_CBE065",
-                    "Welcome Center callsign must have 1-6 letters/digits and an optional SSID of 0-15 to transmit POIs");
+                    "Welcome Center callsign must have at least 3 letters or digits and an optional SSID of 1–2 letters or digits (9 characters maximum)");
     }
 
     private WelcomeCenter center(UUID id) {
@@ -200,13 +201,13 @@ public class PointOfInterestService {
                     "Point of Interest or Welcome Center changed. Refresh and reopen the editor.");
         Snapshot previous = id == null ? null : snapshot(p);
         String name = Objects.toString(edit.name(), "").trim();
-        if (name.matches("[A-Za-z0-9]{1,9}")) {
+        if (name.matches("[A-Za-z0-9]{1,9}") || AprsCallsign.isTextAddress(name)) {
             name = name.toUpperCase(Locale.ROOT);
         } else if (name.length() > 9 || !name.matches("[0-9]{3}\\.[0-9]{1,3}(-[A-Za-z0-9]{0,2})?")) {
             throw new ApiFailure(
                     HttpStatus.BAD_REQUEST,
                     "NAME_MUST_BE_1_9_LETTERS_DIGITS_OR_A_FREQUENC_451954",
-                    "Name must be 1-9 letters/digits or a frequency such as 146.52-ab (9 characters maximum)");
+                    "Name must be letters or digits, a callsign such as CMARA-LR, or a frequency such as 146.52-ab (9 characters maximum)");
         }
         if (centers.findByCallsignIgnoreCase(name).isPresent()
                 || pois.findByNameIgnoreCase(name)

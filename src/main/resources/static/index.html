@@ -207,7 +207,7 @@
             </div>
             <div class="form-grid">
                 <label><span data-i18n="name.dcd1d522">Name</span><input name="name" autocomplete="organization"></label>
-                <label><span data-i18n="callsign.bec25a25">Callsign *</span><input name="callsign" maxlength="10" required autocomplete="off"></label>
+                <label><span data-i18n="callsign.bec25a25">Callsign *</span><input name="callsign" minlength="3" maxlength="9" pattern="[A-Za-z0-9]{3,9}(?:-[A-Za-z0-9]{1,2})?" required autocomplete="off"></label>
                 <input type="hidden" name="symbolCode" value="c"><input type="hidden" name="symbolId" value="/">
                 <fieldset class="full-width"><legend><span data-i18n="aprs-symbol.9daffb61">APRS symbol</span></legend><div data-symbol-picker></div></fieldset>
                 <label><span data-i18n="status.ff498ea0">Status *</span><select name="status" required><option value="OPEN" selected data-i18n="open.ed077f3d">Open</option><option value="CLOSED" data-i18n="closed.c21ead06">Closed</option></select></label>
@@ -1193,14 +1193,19 @@
             <div class="dialog-heading"><h2 id="poi-edit-title"><span data-i18n="point-of-interest.9a59b417">Point of Interest</span></h2>
                 <button type="button" class="icon-button" data-poi-close="#poi-edit-dialog" aria-label="Close" data-i18n-aria-label="close.7d9eb7ac">&times;</button></div>
             <div class="form-grid">
-                <label><span data-i18n="name.dcd1d522">Name</span><input name="name" required minlength="1" maxlength="9" pattern="(?:[A-Za-z0-9]{1,9}|[0-9]{3}\.[0-9]{1,3}(?:-[A-Za-z0-9]{0,2})?)" title="1-9 letters/digits or a frequency such as 146.52-ab; maximum 9 characters" data-i18n-title="1-9-letters-digits-or-a-frequency-such-as-146-52.68f015fc"></label>
+                <label><span data-i18n="name.dcd1d522">Name</span><input name="name" required minlength="1" maxlength="9" pattern="(?:[A-Za-z0-9]{1,9}|[A-Za-z0-9]{3,7}-[A-Za-z0-9]{1,2}|[0-9]{3}\.[0-9]{1,3}(?:-[A-Za-z0-9]{0,2})?)" title="Letters or digits, a callsign such as CMARA-LR, or a frequency such as 146.52-ab; maximum 9 characters" data-i18n-title="1-9-letters-digits-or-a-frequency-such-as-146-52.68f015fc"></label>
                 <label><span data-i18n="description.526e0087">Description</span><input name="description" maxlength="40" pattern="[ -~]*" title="Up to 40 printable ASCII characters" data-i18n-title="up-to-40-printable-ascii-characters.a64da4c6"></label>
-                <label><span data-i18n="latitude.238a676d">Latitude</span><input name="latitude" required placeholder="4336.50N or 43.60833" data-i18n-placeholder="4336-50n-or-43-60833.cf9526d8"></label>
-                <label><span data-i18n="longitude.6d80458f">Longitude</span><input name="longitude" required placeholder="07258.30W or -72.97167" data-i18n-placeholder="07258-30w-or-72-97167.f3cab7b9"></label>
                 <input type="hidden" name="symbolCode" value="c"><input type="hidden" name="symbolTableId" value="/">
                 <fieldset class="full-width"><legend><span data-i18n="aprs-symbol.9daffb61">APRS symbol</span></legend><div data-symbol-picker></div></fieldset>
+                <fieldset class="full-width location-fields">
+                    <legend><span data-i18n="location.15b61974">Location</span></legend>
+                    <div class="form-grid">
+                        <label><span data-i18n="longitude.6d80458f">Longitude</span><input name="longitude" required placeholder="07258.30W or -72.97167" data-i18n-placeholder="07258-30w-or-72-97167.f3cab7b9"></label>
+                        <label><span data-i18n="latitude.238a676d">Latitude</span><input name="latitude" required placeholder="4336.50N or 43.60833" data-i18n-placeholder="4336-50n-or-43-60833.cf9526d8"></label>
+                    </div>
+                    <button type="button" id="poi-pick-location" class="secondary"><span data-i18n="select-from-map.7318ae73">Select from map</span></button>
+                </fieldset>
             </div>
-            <button type="button" id="poi-pick-location" class="secondary"><span data-i18n="choose-location-on-map.d8815531">Choose location on map</span></button>
             <label class="poi-availability"><input type="checkbox" name="temporarilyUnavailable"> <span data-i18n="make-temporarily-unavailable.230abf71">Make temporarily unavailable</span></label>
             <p id="poi-edit-message" class="form-message" role="status" aria-live="polite"></p>
             <div class="form-actions"><button type="button" class="secondary" data-poi-close="#poi-edit-dialog"><span data-i18n="cancel.19766ed6">Cancel</span></button><button type="submit" id="poi-save"><span data-i18n="save.1509f561">Save</span></button></div>
