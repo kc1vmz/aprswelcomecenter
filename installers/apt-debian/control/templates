@@ -1,0 +1,26 @@
+Template: aprs-welcome-center/port
+Type: string
+Default: 8080
+Description: HTTP port for APRS Welcome Center:
+ Choose an unprivileged TCP port between 1024 and 65535.
+
+Template: aprs-welcome-center/database
+Type: string
+Default: /var/lib/aprs-welcome-center/db
+Description: Database directory:
+ Use an absolute local directory. Existing databases are never deleted by
+ package removal or purge. No migration from the script installer is performed.
+
+Template: aprs-welcome-center/temporary
+Type: string
+Default: /var/cache/aprs-welcome-center
+Description: Temporary directory:
+ Use an absolute directory on a filesystem that permits native library loading
+ (not mounted noexec). jSerialComm extracts its native library here.
+
+Template: aprs-welcome-center/enable
+Type: boolean
+Default: true
+Description: Enable and start APRS Welcome Center automatically?
+ Choose no to install the application without starting its systemd service.
+ You can enable it later using systemctl enable --now aprs-welcome-center.

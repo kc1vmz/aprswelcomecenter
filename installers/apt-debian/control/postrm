@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    remove)
+        deb-systemd-helper mask aprs-welcome-center.service >/dev/null || true
+        ;;
+    purge)
+        deb-systemd-helper purge aprs-welcome-center.service >/dev/null || true
+        deb-systemd-helper unmask aprs-welcome-center.service >/dev/null || true
+        rm -f /etc/default/aprs-welcome-center /run/aprs-welcome-center.was-active
+        if [ -f /usr/share/debconf/confmodule ]; then
+            . /usr/share/debconf/confmodule
+            db_purge
+        fi
+        # Deliberately preserve database, logs, custom directories and their account.
+        ;;
+esac
+if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi

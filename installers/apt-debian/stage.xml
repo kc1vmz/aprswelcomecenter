@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="stage-debian" default="stage">
+    <target name="stage">
+        <mkdir dir="${stage.dir}/control"/>
+        <mkdir dir="${stage.dir}/files"/>
+        <mkdir dir="${stage.dir}/docs"/>
+        <copy todir="${stage.dir}/control" overwrite="true"><fileset dir="${source.dir}/installers/apt-debian/control"/></copy>
+        <copy todir="${stage.dir}/files" overwrite="true"><fileset dir="${source.dir}/installers/apt-debian/files"/></copy>
+        <copy file="${source.dir}/LICENSE" tofile="${stage.dir}/docs/copyright" overwrite="true"/>
+        <copy file="${source.dir}/installers/apt-debian/README.md" tofile="${stage.dir}/docs/README.Debian" overwrite="true"/>
+        <!-- Git's Windows checkout settings must not put CRLF into Linux scripts. -->
+        <fixcrlf srcdir="${stage.dir}" includes="**/*" eol="lf" eof="remove" encoding="UTF-8"/>
+    </target>
+</project>

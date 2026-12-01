@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+. /usr/share/debconf/confmodule
+# Existing configuration is administrator-owned. Upgrades never overwrite it.
+if [ ! -f /etc/default/aprs-welcome-center ]; then
+    for question in port database temporary enable; do
+        db_input high "aprs-welcome-center/$question" || true
+    done
+    db_go
+fi

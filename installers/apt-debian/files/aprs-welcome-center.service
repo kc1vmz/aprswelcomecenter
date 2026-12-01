@@ -1,0 +1,20 @@
+[Unit]
+Description=APRS Welcome Center
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=aprswc
+Group=aprswc
+SupplementaryGroups=dialout
+WorkingDirectory=/var/lib/aprs-welcome-center
+ExecStart=/usr/bin/aprs-welcome-center
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+TimeoutStopSec=90
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

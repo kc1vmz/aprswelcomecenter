@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    remove|upgrade|deconfigure)
+        if [ -d /run/systemd/system ]; then
+            if [ "$1" = upgrade ] && systemctl is-active --quiet aprs-welcome-center.service; then
+                touch /run/aprs-welcome-center.was-active
+            fi
+            deb-systemd-invoke stop aprs-welcome-center.service
+        fi
+        ;;
+esac

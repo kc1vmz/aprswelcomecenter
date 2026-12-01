@@ -519,7 +519,10 @@ Points of Interest transmit using their Welcome Center's callsign **Make tempora
 
 
 
-APRS Welcome Center does not need an installation, but installation scripts are provided in GitHub to easily download and configure it to run on Linux and Windows.
+APRS Welcome Center does not require an installation, but installation scripts are provided in GitHub to easily download and configure it to run on Linux and Windows.  
+
+
+APRS Welcome Center may also be installed and configured using the apt install command using a downloaded .deb file or from a public repository.
 
 
 See aprswc_installer.bat for Microsoft Windows and aprswc_installer.sh for Linux.  Both are located included in each release, and are located in source in .\installers\windows and ./installers/linux.
@@ -533,6 +536,10 @@ To install on Linux, make aprswc_installer.sh executable (chmod +x aprswc_instal
 
 On Linux, fetching the aprswc_installer.sh script file for the version you want and running it will detect if an upgrade will be performed.  The upgrade will install and run everything in the same locations as the previous installation.
 
+
+## Debian package
+
+Build the downloadable installer from Windows Command Prompt with `mvn -Pdeb clean verify`. The package is written to `target/aprs-welcome-center-<version>.deb`. No PowerShell, Docker, WSL, or native Debian build tools are needed. See [Debian packaging instructions](installers/apt-debian/README.md) for installation, configuration, upgrades, data retention, and Linux validation requirements.
 
 
 ## Run
@@ -598,3 +605,4 @@ The running application provides Swagger UI at `/swagger-ui.html`, an OpenAPI JS
 Swagger UI supports interactive requests. Its **Try it out** controls call the running application, so write operations change data and may send APRS traffic. The documentation uses the same server and access controls as the application.
 
 To disable the documentation endpoints, set both `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false` in application configuration.
+

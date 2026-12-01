@@ -1,0 +1,78 @@
+#!/bin/sh
+set -eu
+case "$1" in configure) ;; *) exit 0 ;; esac
+. /usr/share/debconf/confmodule
+conf=/etc/default/aprs-welcome-center
+fresh=false
+if [ ! -f "$conf" ]; then
+    fresh=true
+    db_get aprs-welcome-center/port; SERVER_PORT=$RET
+    db_get aprs-welcome-center/database; APRSWC_DB_DIR=$RET
+    db_get aprs-welcome-center/temporary; APRSWC_TEMP_DIR=$RET
+else
+    . "$conf"
+fi
+db_get aprs-welcome-center/enable; enable=$RET
+db_stop
+: "${SERVER_PORT:=8080}" "${APRSWC_DB_DIR:=/var/lib/aprs-welcome-center/db}" "${APRSWC_TEMP_DIR:=/var/cache/aprs-welcome-center}"
+case "$SERVER_PORT" in ''|*[!0-9]*|??????*) echo 'Invalid HTTP port.' >&2; exit 1 ;; esac
+if [ "$SERVER_PORT" -lt 1024 ] || [ "$SERVER_PORT" -gt 65535 ]; then
+    echo 'HTTP port must be between 1024 and 65535.' >&2; exit 1
+fi
+validate_directory() {
+    case "$1" in
+        /*) ;;
+        *) echo 'Directories must be absolute paths.' >&2; exit 1 ;;
+    esac
+    case "$1" in
+        *[!a-zA-Z0-9_./\ -]*|*/../*|*/..|*/./*|*/.|*//*|*/)
+            echo 'Use a directory without special characters, traversal, or trailing slash.' >&2; exit 1 ;;
+    esac
+    canonical=$(readlink -m -- "$1")
+    if [ "$canonical" != "$1" ]; then echo 'Symlinked data/temp paths are not supported.' >&2; exit 1; fi
+    case "$canonical" in
+        /home/*/*|/srv/*|/mnt/*|/media/*|/opt/*/*|/var/lib/*|/var/cache/*) ;;
+        *) echo 'Choose a dedicated directory below /var/lib, /var/cache, /srv, /mnt, /media, /home/user, or /opt/app.' >&2; exit 1 ;;
+    esac
+    if [ -e "$1" ] && { [ ! -d "$1" ] || [ "$(stat -c %U -- "$1")" != aprswc ]; }; then
+        echo "Existing directory must be owned by aprswc: $1" >&2; exit 1
+    fi
+}
+validate_directory "$APRSWC_DB_DIR"
+validate_directory "$APRSWC_TEMP_DIR"
+case "$APRSWC_DB_DIR/" in
+    "$APRSWC_TEMP_DIR/"*) echo 'Database and temporary directories must not overlap.' >&2; exit 1 ;;
+esac
+case "$APRSWC_TEMP_DIR/" in
+    "$APRSWC_DB_DIR/"*) echo 'Database and temporary directories must not overlap.' >&2; exit 1 ;;
+esac
+if ! getent passwd aprswc >/dev/null; then
+    adduser --system --group --home /var/lib/aprs-welcome-center --no-create-home --disabled-login aprswc
+fi
+if ! getent group dialout >/dev/null; then addgroup --system dialout; fi
+adduser aprswc dialout
+install -d -m 0750 -o aprswc -g aprswc /var/lib/aprs-welcome-center
+install -d -m 0750 -o aprswc -g aprswc "$APRSWC_DB_DIR" "$APRSWC_TEMP_DIR"
+if [ "$fresh" = true ]; then
+    umask 022
+    tmp=$(mktemp /etc/default/aprs-welcome-center.XXXXXX)
+    trap 'rm -f -- "$tmp"' EXIT HUP INT TERM
+    printf '# APRS Welcome Center. Preserved during upgrades. Restart the service after editing.\n' > "$tmp"
+    printf "SERVER_PORT='%s'\nAPRSWC_DB_DIR='%s'\nAPRSWC_TEMP_DIR='%s'\n" "$SERVER_PORT" "$APRSWC_DB_DIR" "$APRSWC_TEMP_DIR" >> "$tmp"
+    chmod 0644 "$tmp"
+    mv -f -- "$tmp" "$conf"
+    trap - EXIT HUP INT TERM
+fi
+deb-systemd-helper unmask aprs-welcome-center.service >/dev/null || true
+if [ "$fresh" = true ] && [ "$enable" = true ]; then
+    deb-systemd-helper enable aprs-welcome-center.service >/dev/null
+else
+    deb-systemd-helper update-state aprs-welcome-center.service >/dev/null
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    if { [ "$fresh" = true ] && [ "$enable" = true ]; } || [ -f /run/aprs-welcome-center.was-active ]; then
+        deb-systemd-invoke start aprs-welcome-center.service
+    fi
+fi
+rm -f /run/aprs-welcome-center.was-active

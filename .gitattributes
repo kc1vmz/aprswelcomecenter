@@ -1,0 +1,3 @@
+
+installers/apt-debian/control/* text eol=lf
+installers/apt-debian/files/* text eol=lf
