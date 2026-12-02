@@ -8,7 +8,7 @@ mvn -Pdeb clean verify
 
 Requires JDK 21+, Maven, and Maven repository access on the first build. There is no PowerShell, Docker, WSL, Python, dpkg, or native compiler build requirement. Maven uses jdeb 1.14 to build the package; Ant stages LF-terminated text and Java verifies the resulting archive. Normal Maven builds do not create a Debian package.
 
-The output is `target/aprs-welcome-center-<Maven version>.deb`, for example `aprs-welcome-center-1.0.26.deb`. No Debian revision or architecture suffix is added. The internal version comes from Maven, and the internal architecture is `all`. The package contains the executable Spring Boot JAR, including all bundled jSerialComm native libraries, not the thin `.jar.original`.
+The output is `target/aprs-welcome-center-<Maven version>.deb`, for example `aprs-welcome-center-1.0.27.deb`. No Debian revision or architecture suffix is added. The internal version comes from Maven, and the internal architecture is `all`. The package contains the executable Spring Boot JAR, including all bundled jSerialComm native libraries, not the thin `.jar.original`.
 
 ## Target requirements
 
@@ -19,7 +19,7 @@ The same payload contains native serial libraries for x86, x86-64, ARM variants,
 ## Install and configure
 
 ```sh
-sudo apt install ./aprs-welcome-center-1.0.26.deb
+sudo apt install ./aprs-welcome-center-1.0.27.deb
 ```
 
 Fresh installations use debconf to request the HTTP port (default 8080), database directory (`/var/lib/aprs-welcome-center/db`), temporary directory (`/var/cache/aprs-welcome-center`), and whether to enable/start the service (default yes). Noninteractive installs use these defaults or preseeded answers:
@@ -29,7 +29,7 @@ printf '%s\n' \
   'aprs-welcome-center aprs-welcome-center/port string 8081' \
   'aprs-welcome-center aprs-welcome-center/enable boolean false' \
   | sudo debconf-set-selections
-sudo env DEBIAN_FRONTEND=noninteractive apt install ./aprs-welcome-center-1.0.26.deb
+sudo env DEBIAN_FRONTEND=noninteractive apt install ./aprs-welcome-center-1.0.27.deb
 ```
 
 Configuration is generated once at `/etc/default/aprs-welcome-center`, owned by root. It is **not a dpkg conffile**: maintainer scripts create it if missing, preserve existing edits during upgrades, and remove it only on purge. Edit it directly after installation; `dpkg-reconfigure` does not overwrite an existing file. Stop the service before changing directories, move the database yourself, arrange ownership, and restart. The package never migrates databases or recursively changes ownership.
