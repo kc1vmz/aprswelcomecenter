@@ -31,7 +31,13 @@ public class ManagedPacketListener {
         void run(CommunicationTransport transport) throws Exception;
     }
 
-    private record Pending(CommunicationTransport connection, Send send, BooleanSupplier permitted, Runnable onSent) {}
+    private record Pending(
+            CommunicationTransport connection,
+            Send send,
+            BooleanSupplier permitted,
+            Runnable onSent,
+            String requestId,
+            Consumer<NdjsonSendException> onFailure) {}
 
     public final CommunicationConfig config;
     private Consumer<String> packetLogger;
@@ -120,7 +126,9 @@ public class ManagedPacketListener {
 
     private void writeLoop() {
         long lastWriteCompleted = 0;
-        long spacingNanos = "APRS_IS".equals(config.type()) ? 0 : config.transmitSpacingMs() * 1_000_000L;
+        long spacingNanos = ("APRS_IS".equals(config.type()) || "NDJSON".equals(config.type()))
+                ? 0
+                : config.transmitSpacingMs() * 1_000_000L;
         while (!stopping) {
             try {
                 Pending pending = outgoing.take();
@@ -130,7 +138,7 @@ public class ManagedPacketListener {
                         Thread.sleep(remaining / 1_000_000, (int) (remaining % 1_000_000));
                     }
                 }
-                if (stopping || !"CONNECTED".equals(health) || pending.connection() != connection) continue;
+                if (stopping || !"CONNECTED".equals(health()) || pending.connection() != connection) continue;
                 try {
                     if (!pending.permitted().getAsBoolean()) continue;
                 } catch (RuntimeException failure) {
@@ -141,10 +149,32 @@ public class ManagedPacketListener {
                 writingConnection = pending.connection();
                 writingSince = System.nanoTime();
                 try {
+                    pending.connection().requestId(pending.requestId());
                     pending.send().run(pending.connection());
+                    lastError = null;
                     lastWriteCompleted = System.nanoTime();
                     writingSince = 0;
+                } catch (NdjsonSendException failure) {
+                    lastError = failure.getMessage();
+                    try {
+                        pending.onFailure().accept(failure);
+                    } catch (RuntimeException callbackFailure) {
+                        LoggerFactory.getLogger(getClass())
+                                .error("Failed to record NDJSON send outcome for {}", config.id(), callbackFailure);
+                    }
+                    continue;
                 } catch (Exception failure) {
+                    if ("NDJSON".equals(config.type())) {
+                        try {
+                            pending.onFailure().accept(new NdjsonSendException("PENDING"));
+                        } catch (RuntimeException callbackFailure) {
+                            LoggerFactory.getLogger(getClass())
+                                    .error(
+                                            "Failed to release interrupted NDJSON delivery for {}",
+                                            config.id(),
+                                            callbackFailure);
+                        }
+                    }
                     lastError = "Send failed (" + failure.getClass().getSimpleName() + ")";
                     health = "RETRYING";
                     pending.connection().close();
@@ -170,16 +200,27 @@ public class ManagedPacketListener {
     }
 
     public boolean send(Send action, BooleanSupplier permitted, Runnable onSent) {
+        return send(action, permitted, onSent, null, failure -> {});
+    }
+
+    public boolean send(
+            Send action,
+            BooleanSupplier permitted,
+            Runnable onSent,
+            String requestId,
+            Consumer<NdjsonSendException> onFailure) {
         CommunicationTransport current = connection;
         return !stopping
-                && "CONNECTED".equals(health)
+                && "CONNECTED".equals(health())
                 && current != null
-                && outgoing.offer(new Pending(current, action, permitted, onSent));
+                && outgoing.offer(new Pending(current, action, permitted, onSent, requestId, onFailure));
     }
 
     public void checkWriteTimeout() {
         long since = writingSince;
-        if (since != 0 && System.nanoTime() - since > TimeUnit.SECONDS.toNanos(5)) {
+        CommunicationTransport active = writingConnection;
+        long limit = active == null ? 5 : active.writeTimeoutSeconds();
+        if (limit > 0 && since != 0 && System.nanoTime() - since > TimeUnit.SECONDS.toNanos(limit)) {
             lastError = "Send timed out";
             health = "RETRYING";
             CommunicationTransport current = writingConnection;
@@ -208,11 +249,14 @@ public class ManagedPacketListener {
     }
 
     public String health() {
-        return health;
+        CommunicationTransport active = connection;
+        return "CONNECTED".equals(health) && active != null && active.readiness() != null ? active.readiness() : health;
     }
 
     public String lastError() {
-        return lastError;
+        CommunicationTransport active = connection;
+        String diagnostic = active == null ? null : active.diagnostic();
+        return diagnostic == null ? lastError : diagnostic;
     }
 
     public LocalDateTime lastPacketTime() {

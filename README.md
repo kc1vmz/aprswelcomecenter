@@ -93,7 +93,7 @@ Press the Communication Configuration button in the top right corner (radio ante
 
 #### Communication instances
 
-Use **Add connection** to configure an APRS-IS, KISS TCP, KISS Serial, TNC2 TCP, TNC2 Serial or Kenwood Serial connection. You can run multiple connections of each type. Each connection has its own settings; its displayed label is derived from the endpoint or serial device.
+Use **Add connection** to configure an APRS-IS, KISS TCP, KISS Serial, TNC2 TCP, TNC2 Serial, Kenwood Serial or NDJSON connection. You can run multiple connections of each type. Each connection has its own settings; its displayed label is derived from the endpoint or serial device.
 
 New connections default to **Active**. **Pause** disconnects a connection; **Resume** starts it again. Saving an edit stops the previous worker before starting its replacement. Deleting a connection stops it and preserves received packet history. Changes take effect after saving, without restarting the application. 
 
@@ -103,6 +103,20 @@ Each KISS and TNC2 connection has its own digipeater path and each serial connec
 
 Directed messages use their explicit communication instance, or the destination station's most recently received packet when no instance is specified. Unavailable routes and full outgoing queues drop messages. Object beacons and bulletins go to all active, connected instances. A sent timestamp means the transport write completed; it does not imply an APRS acknowledgement.
 
+
+##### NDJSON (APRS JSON Server)
+
+Choose **NDJSON**, enter the packet API server URL, and press **Discover feeds**. Select one source connection for both reception and transmission, and enter its server-issued transmission key. Enable transmission and grant the key access to that source in APRS JSON Server. The combined feed is not offered. The outgoing digipeater path is optional; the server controls transmission spacing.
+
+Use HTTPS with a certificate trusted by Java. HTTP is permitted only for `localhost`, `127.0.0.1`, or `::1`. Enter the server origin, for example `https://radio.example.org:8181`, without a path or credentials. Keys are required, saved using the same database credential-storage approach as APRS-IS passcodes, and excluded from API responses and logs. A blank key during editing retains the existing value.
+
+An open receive stream does not guarantee transmission availability. The instance shows **TX unavailable** if the upstream source is disconnected, TX is disabled, or the key cannot be authenticated. Source-specific key permissions are checked on submission: the reference server has no non-transmitting permission-check endpoint.
+
+Only live reception events enter normal processing. After reconnect, recovered events at or below the server's initial sequence boundary are recorded as **RP — Recovered (log only)** when packet logging is enabled. They never update positions, activity or last-heard routes, execute commands, process ACKs, or trigger region notifications. Reception gaps are reported; missing packets are not synthesized.
+
+Transmission requests are journaled before submission. A queued result does not start the APRS ACK timer; a server **sent** result does. Lost HTTP responses are reconciled by checking the original request ID. Confirmed APRS retries use a new request ID. If the server has lost the result (including after a server restart), or no result can be confirmed within ten minutes, the delivery is reported as uncertain and is not automatically retransmitted. Rejected and failed transmissions are also reported. A server write does not prove reception by the destination radio.
+
+The journal stores packet fingerprints rather than packet content and retains terminal results for 30 days. It survives local application restarts; the server's result history does not survive server restarts. Packet history retains the normal logging and retention settings.
 
 ##### Kenwood Serial limitations
 
@@ -116,7 +130,7 @@ While beaconing objects works correctly, any messages or bulletins would be sour
 
 In **Communication Settings > Packet Logging**, enable or disable raw packet history. Logging defaults to off, and changes take effect immediately. Existing history remains until deleted or expired. Callsign, connection, and last-heard metadata are maintained separately so routing and station activity continue when logging is off.
 
-Pressing this button shows received (RX) and sent (TX) APRS packets. Use the direction selector to show All, Received, or Sent packets. Each entry includes its time and communication instance; CSV exports include these fields and direction.
+Pressing this button shows received (RX) and sent (TX) APRS packets. Use the direction selector to show All, Received, Sent, or Recovered (log only) packets. Each entry includes its time and communication instance; CSV exports include these fields and direction.
 
 You can delete all packet history from this dialog. TX records are created after a successful write to the server or TNC, including each message retry and each connection used for a bulletin or object beacon. They do not confirm reception by the destination. Login and initialization commands are excluded, and packets containing shriek `!x!` in their payload are not saved. Outgoing history does not update station activity or influence message routing.
 

@@ -1,6 +1,19 @@
 // English is the source catalog. xxEnglish exposes missing UI bindings.
 (() => {
     const en = {
+    "ndjson.server": "Server URL",
+    "ndjson.discover": "Discover feeds",
+    "ndjson.source": "Source connection",
+    "ndjson.choose": "Discover and select a source",
+    "ndjson.select": "Select a source",
+    "ndjson.hint": "Receive and transmit use this source. Enable TX and grant this key access on the server. The server controls transmission spacing.",
+    "ndjson.key": "Transmission key",
+    "ndjson.key-hint": "A server-issued key is required. Leave blank when editing to retain the saved key.",
+    "ndjson.recovered": "Recovered (log only)",
+    "ndjson.loading": "Discovering sources\u2026",
+    "ndjson.found": "Select a source with transmission enabled and key permission.",
+    "ndjson.empty": "No source connections available.",
+    "label.tx_unavailable": "TX unavailable",
     "station-sender.none": "Open a Welcome Center before sending a message.",
     "station-sender.no-route": "No eligible connected communication method is available.",
     "station-sender.choose": "Choose a Welcome Center",

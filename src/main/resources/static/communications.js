@@ -1,8 +1,12 @@
+function ndjsonText(key, fallback) {
+    return globalThis.aprswcI18n?.mark('ndjson.' + key) ?? fallback;
+}
 let communicationInstances = [];
 let communicationListRequest = 0;
 let editingCommunication = null;
 let pendingCommunicationChange = null;
 let communicationChangeBusy = false;
+let ndjsonDiscoveryRequest = 0;
 let previousCommunicationType = 'APRS_IS';
 const communicationForm = document.querySelector('#communication-form');
 
@@ -71,13 +75,18 @@ function communicationFieldStates() {
     });
     for (const name of ['filter', 'digiPath']) {
         const input = communicationForm.elements[name];
-        input.required = !editingCommunication && !input.disabled;
+        input.required = !editingCommunication && !input.disabled && type !== 'NDJSON';
     }
+    communicationForm.elements.apiKey.required = type === 'NDJSON' && (!editingCommunication || editingCommunication.type !== 'NDJSON');
     communicationForm.elements.passcode.required = type === 'APRS_IS' && (!editingCommunication || editingCommunication.type !== 'APRS_IS');
 }
 
 function openCommunicationDialog(config = null) {
+    ++ndjsonDiscoveryRequest;
     editingCommunication = config;
+    const sources = communicationForm.elements.sourceId;
+    sources.replaceChildren(new Option(ndjsonText('choose', 'Discover and select a source'), ''));
+    if (config?.sourceId) sources.append(new Option(config.sourceId, config.sourceId));
     communicationForm.reset();
     communicationForm.serialPortPicker.prepare(config?.baudRate, config?.serialDevice);
     if (config) for (const control of communicationForm.elements) {
@@ -174,6 +183,7 @@ communicationForm.addEventListener('submit', async event => {
     for (const [key, text] of new FormData(communicationForm)) value[key] = ['port', 'baudRate', 'transmitSpacingMs'].includes(key) ? Number(text) : text.trim();
     try {
         await communicationRequest('/api/v1/communication-instances' + (editingCommunication ? `/${editingCommunication.id}` : ''), editingCommunication ? 'PUT' : 'POST', value);
+        communicationForm.elements.apiKey.value = '';
         document.querySelector('#communication-dialog').close();
         await loadCommunicationInstances();
     } catch (error) { await communicationFailure(error, '#communication-message'); }
@@ -189,3 +199,27 @@ for (const id of ['close-communication-confirm', 'cancel-communication-change'])
 document.querySelector('#add-communication').addEventListener('click', () => openCommunicationDialog());
 document.querySelector('#refresh-communications').addEventListener('click', () => loadCommunicationInstances().catch(error => communicationFailure(error, '#communication-list-message')));
 for (const id of ['close-communication', 'cancel-communication']) document.querySelector(`#${id}`).addEventListener('click', () => document.querySelector('#communication-dialog').close());
+
+async function discoverNdjsonFeeds() {
+    const request = ++ndjsonDiscoveryRequest;
+    const serverUrl = communicationForm.elements.serverUrl.value.trim();
+    const button = document.querySelector('#discover-ndjson-feeds');
+    const message = document.querySelector('#communication-message');
+    button.disabled = true;
+    message.textContent = ndjsonText('loading', 'Discovering sources…');
+    try {
+        const feeds = await communicationRequest('/api/v1/communication-instances/ndjson-feeds', 'POST', {serverUrl});
+        if (request !== ndjsonDiscoveryRequest || serverUrl !== communicationForm.elements.serverUrl.value.trim()) return;
+        const picker = communicationForm.elements.sourceId;
+        const selected = picker.value;
+        picker.replaceChildren(new Option(ndjsonText('select', 'Select a source'), ''));
+        for (const feed of feeds) {
+            picker.append(new Option(`${feed.label} (${feed.type}; ${feed.health}${feed.txEnabled ? '' : '; TX disabled'})`, feed.id));
+        }
+        picker.value = selected;
+        message.textContent = feeds.length ? ndjsonText('found', 'Select a source with transmission enabled and key permission.') : ndjsonText('empty', 'No source connections available.');
+    } catch (error) {
+        if (request === ndjsonDiscoveryRequest) message.textContent = error.message;
+    } finally { button.disabled = false; }
+}
+document.querySelector('#discover-ndjson-feeds').addEventListener('click', discoverNdjsonFeeds);

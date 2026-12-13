@@ -20,7 +20,7 @@ package com.kc1vmz.aprswc.communication;
 import com.kc1vmz.aprswc.object.CommunicationInstance;
 import java.util.UUID;
 
-/** Immutable snapshot. Never log this record: it contains the APRS-IS passcode. */
+/** Immutable snapshot. Never log this record: it contains credentials. */
 public record CommunicationConfig(
         UUID id,
         long version,
@@ -35,7 +35,10 @@ public record CommunicationConfig(
         String initCommand1,
         String initCommand2,
         String digiPath,
-        int transmitSpacingMs) {
+        int transmitSpacingMs,
+        String serverUrl,
+        String sourceId,
+        String apiKey) {
     public CommunicationConfig(
             UUID id,
             long version,
@@ -67,6 +70,41 @@ public record CommunicationConfig(
                 1000);
     }
 
+    public CommunicationConfig(
+            UUID id,
+            long version,
+            String type,
+            String host,
+            Integer port,
+            String username,
+            String passcode,
+            String filter,
+            String serialDevice,
+            Integer baudRate,
+            String initCommand1,
+            String initCommand2,
+            String digiPath,
+            int transmitSpacingMs) {
+        this(
+                id,
+                version,
+                type,
+                host,
+                port,
+                username,
+                passcode,
+                filter,
+                serialDevice,
+                baudRate,
+                initCommand1,
+                initCommand2,
+                digiPath,
+                transmitSpacingMs,
+                null,
+                null,
+                null);
+    }
+
     public static CommunicationConfig from(CommunicationInstance c) {
         return new CommunicationConfig(
                 c.getId(),
@@ -82,7 +120,10 @@ public record CommunicationConfig(
                 c.getInitCommand1(),
                 c.getInitCommand2(),
                 c.getDigiPath(),
-                c.getTransmitSpacingMs());
+                c.getTransmitSpacingMs(),
+                c.getServerUrl(),
+                c.getSourceId(),
+                c.getApiKey());
     }
 
     @Override

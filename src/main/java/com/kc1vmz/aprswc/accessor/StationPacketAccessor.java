@@ -148,6 +148,11 @@ public class StationPacketAccessor {
         saveRawHistory(packet);
     }
 
+    /** Recovery history only: never enqueue, update activity, or change the last-heard route. */
+    public void recordRecovered(StationPacket packet) {
+        saveRawHistory(packet);
+    }
+
     public Mono<StationPacket> create(StationPacket value) {
         value.setId(null);
         return Mono.fromCallable(() -> saveRawHistory(value))

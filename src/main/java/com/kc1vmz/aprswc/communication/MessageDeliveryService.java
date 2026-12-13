@@ -278,30 +278,65 @@ public class MessageDeliveryService {
                 Timestamp.from(now),
                 Timestamp.from(now));
         if (claimed == 0) return;
-        boolean queued = d.standalone()
+        boolean queued = isNdjson(d)
                 ? managers.getObject()
-                        .sendUntracked(
+                        .sendRemoteTracked(
                                 d.route(),
                                 d.from(),
                                 d.to(),
                                 d.content() + "{" + d.number(),
                                 () -> beforeWrite(id, lease),
                                 () -> written(id, lease),
-                                true)
-                : managers.getObject()
-                        .sendUntracked(
-                                d.route(),
-                                d.from(),
-                                d.to(),
-                                d.content() + "{" + d.number(),
-                                () -> beforeWrite(id, lease),
-                                () -> written(id, lease));
+                                d.standalone(),
+                                d.id() + "-" + d.attempts(),
+                                failure -> remoteFailure(id, lease, failure))
+                : d.standalone()
+                        ? managers.getObject()
+                                .sendUntracked(
+                                        d.route(),
+                                        d.from(),
+                                        d.to(),
+                                        d.content() + "{" + d.number(),
+                                        () -> beforeWrite(id, lease),
+                                        () -> written(id, lease),
+                                        true)
+                        : managers.getObject()
+                                .sendUntracked(
+                                        d.route(),
+                                        d.from(),
+                                        d.to(),
+                                        d.content() + "{" + d.number(),
+                                        () -> beforeWrite(id, lease),
+                                        () -> written(id, lease));
         if (!queued)
             jdbc.update(
                     "update message_deliveries set lease=null,lease_until=null,next_attempt=? where id=? and lease=?",
                     Timestamp.from(now.plusSeconds(5)),
                     id,
                     lease);
+    }
+
+    private void remoteFailure(UUID id, UUID lease, NdjsonSendException failure) {
+        if ("PENDING".equals(failure.state())) {
+            jdbc.update(
+                    "update message_deliveries set lease=null,lease_until=null,next_attempt=? where id=? and lease=?",
+                    Timestamp.from(Instant.now().plusSeconds(5)),
+                    id,
+                    lease);
+        } else {
+            finish(id, failure.state(), Instant.now());
+            jdbc.update(
+                    "update policy_executions set outcome=? where (policy_id,occurrence_key,claim_token) in (select policy_id,occurrence_key,claim_token from message_deliveries where id=?) and outcome in ('CLAIMED','WRITING')",
+                    "REJECTED".equals(failure.state()) ? "REJECTED" : "UNCERTAIN",
+                    id);
+        }
+    }
+
+    private boolean isNdjson(Delivery delivery) {
+        return connections
+                .findById(UUID.fromString(delivery.route()))
+                .map(connection -> "NDJSON".equals(connection.getType()))
+                .orElse(false);
     }
 
     private boolean beforeWrite(UUID id, UUID lease) {
@@ -332,13 +367,19 @@ public class MessageDeliveryService {
             return false;
         jdbc.update(
                 "update policy_executions set expires_at=? where (policy_id,occurrence_key,claim_token) in (select policy_id,occurrence_key,claim_token from message_deliveries where id=?) and outcome in ('CLAIMED','WRITING')",
-                Timestamp.from(now.plusSeconds(60)),
+                Timestamp.from(now.plusSeconds(isNdjson(current) ? 1200 : 60)),
                 id);
         Hooks h = hooks.get(id);
         if (current.first() == null && h != null && !h.permitted().getAsBoolean()) {
             finish(id, "CANCELLED", now);
             return false;
         }
+        if (isNdjson(current))
+            jdbc.update(
+                    "update message_deliveries set lease_until=? where id=? and lease=?",
+                    Timestamp.from(now.plusSeconds(1200)),
+                    id,
+                    lease);
         // The original guard can claim a policy occurrence; evaluate it only once, even after write failure.
         if (h != null) hooks.replace(id, h, new Hooks(() -> true, h.sent()));
         return true;

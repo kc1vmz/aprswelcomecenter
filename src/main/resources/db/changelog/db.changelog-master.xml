@@ -191,4 +191,7 @@ ALTER TABLE application_settings DROP COLUMN IF EXISTS kiss_port;
             ALTER TABLE points_of_interest DROP CONSTRAINT ck_poi_name;
         </sql>
     </changeSet>
+    <changeSet id="032-ndjson-communication" author="aprswc" dbms="h2">
+        <sqlFile path="032-ndjson-communication.sql" relativeToChangelogFile="true"/>
+    </changeSet>
 </databaseChangeLog>

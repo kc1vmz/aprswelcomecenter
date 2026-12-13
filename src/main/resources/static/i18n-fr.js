@@ -1,5 +1,18 @@
 // French UI catalog. Protocol identifiers and user data are not translated.
 Object.assign(globalThis.aprswcCatalogs, {fr: {
+    "ndjson.server": "URL du serveur",
+    "ndjson.discover": "D\u00e9couvrir les sources",
+    "ndjson.source": "Connexion source",
+    "ndjson.choose": "D\u00e9couvrez et s\u00e9lectionnez une source",
+    "ndjson.select": "S\u00e9lectionnez une source",
+    "ndjson.hint": "La r\u00e9ception et la transmission utilisent cette source. Activez TX et autorisez cette cl\u00e9 sur le serveur. Le serveur contr\u00f4le l\u2019espacement des transmissions.",
+    "ndjson.key": "Cl\u00e9 de transmission",
+    "ndjson.key-hint": "Une cl\u00e9 \u00e9mise par le serveur est requise. Laissez le champ vide lors de la modification pour conserver la cl\u00e9 enregistr\u00e9e.",
+    "ndjson.recovered": "R\u00e9cup\u00e9r\u00e9 (journal uniquement)",
+    "ndjson.loading": "Recherche des sources\u2026",
+    "ndjson.found": "S\u00e9lectionnez une source avec transmission activ\u00e9e et autorisation de la cl\u00e9.",
+    "ndjson.empty": "Aucune connexion source disponible.",
+    "label.tx_unavailable": "TX indisponible",
     "station-sender.none": "Ouvrez un centre d\u2019accueil avant d\u2019envoyer un message.",
     "station-sender.no-route": "Aucun moyen de communication connect\u00e9 et autoris\u00e9 n\u2019est disponible.",
     "station-sender.choose": "Choisissez un centre d\u2019accueil",

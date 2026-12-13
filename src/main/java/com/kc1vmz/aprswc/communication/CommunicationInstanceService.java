@@ -61,6 +61,15 @@ public class CommunicationInstanceService {
     }
 
     private List<String> warnings(CommunicationInstance c, List<CommunicationInstance> all) {
+        if ("NDJSON".equals(c.getType())) {
+            return all.stream()
+                            .anyMatch(other -> !other.getId().equals(c.getId())
+                                    && "NDJSON".equals(other.getType())
+                                    && Objects.equals(other.getServerUrl(), c.getServerUrl())
+                                    && Objects.equals(other.getSourceId(), c.getSourceId()))
+                    ? List.of("Another instance uses the same NDJSON source; packets may be processed twice.")
+                    : List.of();
+        }
         if (("KISS_SERIAL".equals(c.getType()))
                 || ("TNC2_SERIAL".equals(c.getType()))
                 || "KENWOOD_SERIAL".equals(c.getType())) {
@@ -94,11 +103,13 @@ public class CommunicationInstanceService {
                             "CONFIGURATION_CHANGED_REFRESH_AND_TRY_AGAIN_CEA08F",
                             "Configuration changed. Refresh and try again.");
                 value.setId(id);
+                if ("NDJSON".equals(old.getType())
+                        && (value.getApiKey() == null || value.getApiKey().isBlank())) value.setApiKey(old.getApiKey());
                 if (value.getPasscode() == null || value.getPasscode().isBlank()) value.setPasscode(old.getPasscode());
             }
             if (id == null) {
                 if ("APRS_IS".equals(value.getType())) required(value.getFilter(), "Filter");
-                else required(value.getDigiPath(), "Digipeater path");
+                else if (!"NDJSON".equals(value.getType())) required(value.getDigiPath(), "Digipeater path");
             }
             validate(value);
             if ("ACTIVE".equals(value.getState())
@@ -152,6 +163,24 @@ public class CommunicationInstanceService {
     }
 
     private static void validate(CommunicationInstance c) {
+        if ("NDJSON".equals(c.getType())) {
+            try {
+                c.setServerUrl(NdjsonHttp.serverUri(c.getServerUrl()).toString());
+                required(c.getSourceId(), "Source connection");
+                c.setSourceId(UUID.fromString(c.getSourceId()).toString());
+                required(c.getApiKey(), "Transmission key");
+                if (!c.getApiKey().matches("[A-Za-z0-9_-]{43}")) throw new IllegalArgumentException();
+            } catch (IllegalArgumentException e) {
+                throw error(
+                        HttpStatus.BAD_REQUEST,
+                        "NDJSON requires a valid server URL, source UUID and server-issued transmission key. Use HTTPS except on loopback.");
+            }
+            c.setTransmitSpacingMs(0);
+        } else {
+            c.setServerUrl(null);
+            c.setSourceId(null);
+            c.setApiKey(null);
+        }
         if (c.getTransmitSpacingMs() == null || c.getTransmitSpacingMs() < 0)
             throw new ApiFailure(
                     HttpStatus.BAD_REQUEST,
@@ -184,7 +213,7 @@ public class CommunicationInstanceService {
                         "KENWOOD_INITIALIZATION_IS_AUTOMATIC_LEAVE_INI_40D910",
                         "Kenwood initialization is automatic; leave initialization commands blank");
         }
-        if (!Set.of("APRS_IS", "KISS_TCP", "KISS_SERIAL", "TNC2_TCP", "TNC2_SERIAL", "KENWOOD_SERIAL")
+        if (!Set.of("APRS_IS", "KISS_TCP", "KISS_SERIAL", "TNC2_TCP", "TNC2_SERIAL", "KENWOOD_SERIAL", "NDJSON")
                 .contains(Objects.toString(c.getType(), "")))
             throw new ApiFailure(
                     HttpStatus.BAD_REQUEST, "INVALID_COMMUNICATION_TYPE_5B538B", "Invalid communication type");
@@ -214,6 +243,13 @@ public class CommunicationInstanceService {
                 throw new ApiFailure(HttpStatus.BAD_REQUEST, "INVALID_BAUD_RATE_63763E", "Invalid baud rate");
             c.setHost(null);
             c.setPort(null);
+        } else if ("NDJSON".equals(c.getType())) {
+            c.setHost(null);
+            c.setPort(null);
+            c.setSerialDevice(null);
+            c.setBaudRate(null);
+            c.setInitCommand1(null);
+            c.setInitCommand2(null);
         } else {
             required(c.getHost(), "Host");
             c.setHost(c.getHost().trim());

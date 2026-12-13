@@ -110,6 +110,9 @@ public class PolicyAutomationProcessor {
 
     public void tick(Instant now) {
         jdbc.update(
+                "update policy_executions set outcome='UNCERTAIN' where outcome='REMOTE_PENDING' and expires_at < ?",
+                Timestamp.from(now));
+        jdbc.update(
                 "update policy_executions set outcome='FAILED' where outcome in ('CLAIMED','WRITING') and expires_at < ? and not exists (select 1 from message_deliveries d where d.policy_id=policy_executions.policy_id and d.occurrence_key=policy_executions.occurrence_key and d.claim_token=policy_executions.claim_token and d.state in ('PENDING','AWAITING_ACK'))",
                 Timestamp.from(now));
         List<UUID> due = jdbc.query(
@@ -301,20 +304,45 @@ public class PolicyAutomationProcessor {
                 messages.save(outgoing);
             }
         });
-        boolean queued = outgoing.getMessageType() == MessageType.STATUS_REPORT
-                ? communications.sendStatus(
-                        route,
-                        p.getWelcomeCenter().getCallsign(),
-                        resolved,
-                        () -> permitted(p, key, token, route, stationId),
-                        onSent)
-                : communications.sendMessage(
+        boolean queued = stationId == null && communications.isNdjson(route)
+                ? communications.sendRemotePolicy(
                         route,
                         p.getWelcomeCenter().getCallsign(),
                         to,
-                        MessageIdentifierService.wireContent(outgoing),
-                        () -> permitted(p, key, token, route, stationId),
-                        onSent);
+                        resolved,
+                        outgoing.getMessageType() == MessageType.STATUS_REPORT,
+                        () -> {
+                            if (!permitted(p, key, token, route, null)) return false;
+                            return jdbc.update(
+                                            "update policy_executions set outcome='REMOTE_PENDING',expires_at=? where policy_id=? and occurrence_key=? and claim_token=? and outcome='WRITING'",
+                                            Timestamp.from(Instant.now().plusSeconds(600)),
+                                            p.getId(),
+                                            key,
+                                            token)
+                                    == 1;
+                        },
+                        onSent,
+                        token.toString(),
+                        failure -> jdbc.update(
+                                "update policy_executions set outcome=? where policy_id=? and occurrence_key=? and claim_token=? and outcome='REMOTE_PENDING'",
+                                "REJECTED".equals(failure.state()) ? "REJECTED" : "UNCERTAIN",
+                                p.getId(),
+                                key,
+                                token))
+                : outgoing.getMessageType() == MessageType.STATUS_REPORT
+                        ? communications.sendStatus(
+                                route,
+                                p.getWelcomeCenter().getCallsign(),
+                                resolved,
+                                () -> permitted(p, key, token, route, stationId),
+                                onSent)
+                        : communications.sendMessage(
+                                route,
+                                p.getWelcomeCenter().getCallsign(),
+                                to,
+                                MessageIdentifierService.wireContent(outgoing),
+                                () -> permitted(p, key, token, route, stationId),
+                                onSent);
         if (!queued)
             jdbc.update(
                     "update policy_executions set outcome='FAILED' where policy_id=? and occurrence_key=? and claim_token=?",

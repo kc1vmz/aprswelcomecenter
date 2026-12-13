@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -38,6 +39,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class CommunicationInstanceManager {
     private final CenterCommunicationRouting routing;
+    private final NdjsonTransmissionStore ndjsonTransmissions;
 
     public record Health(String status, String lastError, LocalDateTime lastPacketTime) {}
 
@@ -65,7 +67,6 @@ public class CommunicationInstanceManager {
         this(repository, packets, utility, deliveries, routing, null);
     }
 
-    @Autowired
     public CommunicationInstanceManager(
             CommunicationInstanceRepository repository,
             StationPacketQueue packets,
@@ -73,6 +74,19 @@ public class CommunicationInstanceManager {
             MessageDeliveryService deliveries,
             CenterCommunicationRouting routing,
             StationPacketAccessor history) {
+        this(repository, packets, utility, deliveries, routing, history, null);
+    }
+
+    @Autowired
+    public CommunicationInstanceManager(
+            CommunicationInstanceRepository repository,
+            StationPacketQueue packets,
+            APRSUtilityAccessor utility,
+            MessageDeliveryService deliveries,
+            CenterCommunicationRouting routing,
+            StationPacketAccessor history,
+            NdjsonTransmissionStore ndjsonTransmissions) {
+        this.ndjsonTransmissions = ndjsonTransmissions;
         this.history = history;
         this.routing = routing;
         this.deliveries = deliveries;
@@ -122,7 +136,15 @@ public class CommunicationInstanceManager {
                                             .equals(SerialDeviceIdentity.identity(w.config.serialDevice())))) continue;
             var config = CommunicationConfig.from(c);
             ManagedPacketListener worker = null;
-            if ("APRS_IS".equals(c.getType())) {
+            if ("NDJSON".equals(c.getType())) {
+                var cursor = new NdjsonTransport.Cursor();
+                worker = new ManagedPacketListener(
+                        config,
+                        packets,
+                        () -> new NdjsonTransport(config, ndjsonTransmissions, cursor, packet -> {
+                            if (history != null) history.recordRecovered(packet);
+                        }));
+            } else if ("APRS_IS".equals(c.getType())) {
                 worker = new PacketListenerInternetServer(config, packets, utility);
             } else if ("TNC2_TCP".equals(c.getType())) {
                 worker = new PacketListenerTNC2(config, packets);
@@ -194,6 +216,61 @@ public class CommunicationInstanceManager {
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    public boolean isNdjson(String route) {
+        try {
+            var worker = workers.get(UUID.fromString(route));
+            return worker != null && "NDJSON".equals(worker.config.type());
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean sendRemotePolicy(
+            String route,
+            String from,
+            String to,
+            String content,
+            boolean status,
+            BooleanSupplier permitted,
+            Runnable onSent,
+            String requestId,
+            Consumer<NdjsonSendException> onFailure) {
+        var worker = workers.get(UUID.fromString(route));
+        UUID owner = routing.senderCenter(from);
+        return worker != null
+                && worker.send(
+                        t -> {
+                            if (status) t.sendStatus(from, content);
+                            else t.sendMessage(from, to, content);
+                        },
+                        () -> routing.permits(owner, route) && permitted.getAsBoolean(),
+                        onSent,
+                        requestId,
+                        onFailure);
+    }
+
+    public boolean sendRemoteTracked(
+            String id,
+            String from,
+            String to,
+            String content,
+            BooleanSupplier permitted,
+            Runnable onSent,
+            boolean standalone,
+            String requestId,
+            Consumer<NdjsonSendException> onFailure) {
+        if (id == null) return false;
+        var worker = workers.get(UUID.fromString(id));
+        UUID owner = routing.senderCenter(from);
+        return worker != null
+                && worker.send(
+                        t -> t.sendMessage(from, to, content),
+                        () -> permitted.getAsBoolean() && (standalone || routing.permits(owner, id)),
+                        onSent,
+                        requestId,
+                        onFailure);
     }
 
     public boolean sendStatus(String id, String from, String content, BooleanSupplier permitted, Runnable onSent) {

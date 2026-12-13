@@ -72,6 +72,7 @@ test('KISS TCP defaults to 8001, including after serial selection, and preserves
     const form = ui.elements['#communication-form'];
     form.querySelectorAll = () => [];
     form.elements.passcode = {};
+    form.elements.apiKey = {};
     form.elements.filter = {};
     form.elements.digiPath = {};
     form.elements.port = {value: '14580'};

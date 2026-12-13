@@ -32,5 +32,19 @@ public interface CommunicationTransport extends AutoCloseable {
 
     void sendObject(ObjectBeacon beacon) throws IOException;
 
+    default String readiness() {
+        return "CONNECTED";
+    }
+
+    default String diagnostic() {
+        return null;
+    }
+
+    default long writeTimeoutSeconds() {
+        return 5;
+    }
+
+    default void requestId(String value) {}
+
     void close();
 }

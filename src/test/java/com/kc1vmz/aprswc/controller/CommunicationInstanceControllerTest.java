@@ -44,6 +44,62 @@ class CommunicationInstanceControllerTest {
     }
 
     @Test
+    void ndjsonRequiresKeyPersistsItPrivatelyAndPreservesBlankEdits() {
+        var body = new HashMap<String, Object>();
+        body.put("type", "NDJSON");
+        body.put("state", "PAUSED");
+        body.put("serverUrl", "https://example.org:8181");
+        body.put("sourceId", UUID.randomUUID().toString());
+        client.post()
+                .uri("/api/v1/communication-instances")
+                .bodyValue(body)
+                .exchange()
+                .expectStatus()
+                .isBadRequest();
+        body.put("apiKey", "a".repeat(43));
+        client.post()
+                .uri("/api/v1/communication-instances")
+                .bodyValue(body)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.apiKey")
+                .doesNotExist()
+                .jsonPath("$.transmitSpacingMs")
+                .isEqualTo(0);
+        var saved = repository.findAll().getFirst();
+        assertThat(saved.getApiKey()).isEqualTo("a".repeat(43));
+        body.put("version", saved.getVersion());
+        body.put("apiKey", "");
+        client.put()
+                .uri("/api/v1/communication-instances/" + saved.getId())
+                .bodyValue(body)
+                .exchange()
+                .expectStatus()
+                .isOk();
+        assertThat(repository.findById(saved.getId()).orElseThrow().getApiKey()).isEqualTo("a".repeat(43));
+        client.get()
+                .uri("/api/v1/communication-instances")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[0].configuration.apiKey")
+                .doesNotExist();
+        for (String url : List.of("http://example.org", "https://user:secret@example.org")) {
+            body.put("serverUrl", url);
+            body.put("apiKey", "a".repeat(43));
+            client.post()
+                    .uri("/api/v1/communication-instances")
+                    .bodyValue(body)
+                    .exchange()
+                    .expectStatus()
+                    .isBadRequest();
+        }
+    }
+
+    @Test
     void transmitSpacingDefaultsPersistsAndRejectsNegativeValues() {
         var body = new HashMap<String, Object>();
         body.put("type", "KISS_TCP");

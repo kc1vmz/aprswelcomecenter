@@ -39,6 +39,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -118,6 +119,40 @@ class MessageDeliveryServiceTest {
             callbacks.add(call.getArgument(5));
             return true;
         });
+    }
+
+    @Test
+    void ndjsonWaitsForRemoteSentAndUncertainOutcomeStopsRetries() {
+        jdbc.update("update communication_instances set type='NDJSON' where id=?", UUID.fromString(route));
+        var failures = new ArrayList<Consumer<NdjsonSendException>>();
+        var requestIds = new ArrayList<String>();
+        when(manager.sendRemoteTracked(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any()))
+                .thenAnswer(call -> {
+                    guards.add(call.getArgument(4));
+                    callbacks.add(call.getArgument(5));
+                    requestIds.add(call.getArgument(7));
+                    failures.add(call.getArgument(8));
+                    return true;
+                });
+        var m = message();
+        assertThat(guards).hasSize(1);
+        assertThat(guards.getFirst().getAsBoolean()).isTrue();
+        assertThat(jdbc.queryForObject(
+                        "select first_sent from message_deliveries where id=?", Timestamp.class, m.getId()))
+                .isNull();
+        service.tick(Instant.now().plusSeconds(61));
+        assertThat(requestIds).hasSize(1); // A slow remote queue must not start another attempt.
+        callbacks.getFirst().run();
+        assertThat(state(m)).isEqualTo("AWAITING_ACK");
+        assertThat(jdbc.queryForObject(
+                        "select first_sent from message_deliveries where id=?", Timestamp.class, m.getId()))
+                .isNotNull();
+        var another = message();
+        failures.getLast().accept(new NdjsonSendException("UNCERTAIN"));
+        assertThat(state(another)).isEqualTo("UNCERTAIN");
+        int count = requestIds.size();
+        service.tick(Instant.now());
+        assertThat(requestIds).hasSize(count);
     }
 
     private StationMessage message() {

@@ -945,7 +945,7 @@
             <p id="packets-logging-status" class="form-message" role="status" aria-live="polite"></p>
             <div class="packet-list-heading">
                 <p id="packets-message" class="form-message" role="status" aria-live="polite"></p>
-                <label><span data-i18n="direction.9c8a9579">Direction</span> <select id="packet-direction-filter"><option value="ALL" data-i18n="all.a52ace42">All</option><option value="RX" data-i18n="received.49f19bee">Received</option><option value="TX" data-i18n="sent.c16bc82b">Sent</option></select></label>
+                <label><span data-i18n="direction.9c8a9579">Direction</span> <select id="packet-direction-filter"><option value="ALL" data-i18n="all.a52ace42">All</option><option value="RX" data-i18n="received.49f19bee">Received</option><option value="TX" data-i18n="sent.c16bc82b">Sent</option><option value="RP" data-i18n="ndjson.recovered">Recovered (log only)</option></select></label>
             </div>
             <div id="packets-list" class="packet-list"></div>
         </div>
@@ -1008,8 +1008,15 @@
         <form data-serial-port-url="/api/v1/communication-instances/serialPorts" id="communication-form">
             <div class="dialog-heading"><h2><span data-i18n="communication-instance.049cc9a5">Communication instance</span></h2><button type="button" id="close-communication" class="icon-button" aria-label="Close" data-i18n-aria-label="close.7d9eb7ac">&times;</button></div>
             <div class="form-grid">
-                <label><span data-i18n="type.baaddf70">Type</span><select name="type" required><option value="APRS_IS" data-i18n="aprs-is.5b12a61e">APRS-IS</option><option value="KISS_TCP" data-i18n="kiss-tcp.333fdfd1">KISS TCP</option><option value="KISS_SERIAL" data-i18n="kiss-serial.86547bc5">KISS Serial</option><option value="TNC2_TCP" data-i18n="tnc2-tcp.cd4e0843">TNC2 TCP</option><option value="TNC2_SERIAL" data-i18n="tnc2-serial.c2cdc96f">TNC2 Serial</option><option value="KENWOOD_SERIAL" data-i18n="kenwood-serial.adb206ac">Kenwood Serial</option></select></label>
+                <label><span data-i18n="type.baaddf70">Type</span><select name="type" required><option selected value="APRS_IS" data-i18n="aprs-is.5b12a61e">APRS-IS</option><option value="KISS_TCP" data-i18n="kiss-tcp.333fdfd1">KISS TCP</option><option value="KISS_SERIAL" data-i18n="kiss-serial.86547bc5">KISS Serial</option><option value="NDJSON">NDJSON</option><option value="TNC2_TCP" data-i18n="tnc2-tcp.cd4e0843">TNC2 TCP</option><option value="TNC2_SERIAL" data-i18n="tnc2-serial.c2cdc96f">TNC2 Serial</option><option value="KENWOOD_SERIAL" data-i18n="kenwood-serial.adb206ac">Kenwood Serial</option></select></label>
                 <label><span data-i18n="state.a3b50c47">State</span><select name="state" required><option value="ACTIVE" data-i18n="active.92340695">Active</option><option value="PAUSED" data-i18n="paused.e159b061">Paused</option></select></label>
+                <label class="full-width" data-connection-types="NDJSON"><span data-i18n="ndjson.server">Server URL</span><input name="serverUrl" type="url" maxlength="255" placeholder="https://aprs.example.org:8181" required></label>
+                <div class="full-width" data-connection-types="NDJSON">
+                    <button type="button" id="discover-ndjson-feeds" class="secondary" data-i18n="ndjson.discover">Discover feeds</button>
+                    <label><span data-i18n="ndjson.source">Source connection</span><select name="sourceId" required><option value="" data-i18n="ndjson.choose">Discover and select a source</option></select></label>
+                    <small data-i18n="ndjson.hint">Receive and transmit use this source. Enable TX and grant this key access on the server. The server controls transmission spacing.</small>
+                </div>
+                <label class="full-width" data-connection-types="NDJSON"><span data-i18n="ndjson.key">Transmission key</span><input name="apiKey" type="password" autocomplete="new-password" maxlength="43" pattern="[A-Za-z0-9_-]{43}"><small data-i18n="ndjson.key-hint">A server-issued key is required. Leave blank when editing to retain the saved key.</small></label>
                 <label data-connection-types="APRS_IS KISS_TCP TNC2_TCP"><span data-i18n="host.4a823118">Host</span><input name="host" maxlength="255" required></label>
                 <label data-connection-types="APRS_IS KISS_TCP TNC2_TCP"><span data-i18n="tcp-port.08f669e4">TCP port</span><input name="port" type="number" min="1" max="65535" required></label>
                 <label data-connection-types="APRS_IS KENWOOD_SERIAL"><span id="communication-username-label"><span data-i18n="login-callsign.0c21b6b3">Login Callsign</span></span><input name="username" maxlength="10" required></label>
@@ -1019,7 +1026,7 @@
 <label data-connection-types="KISS_SERIAL TNC2_SERIAL KENWOOD_SERIAL"><span data-i18n="baud-rate.9b5637dc">Baud rate</span><select name="baudRate" required><option value="9600">9600</option></select></label>
                 <label data-connection-types="KISS_SERIAL TNC2_SERIAL"><span data-i18n="initialization-command-1.6eddab1e">Initialization command 1</span><input name="initCommand1" maxlength="255"></label>
                 <label data-connection-types="KISS_SERIAL TNC2_SERIAL"><span data-i18n="initialization-command-2.a77378fa">Initialization command 2</span><input name="initCommand2" maxlength="255"></label>
-                <label data-connection-types="KISS_TCP KISS_SERIAL TNC2_TCP TNC2_SERIAL KENWOOD_SERIAL"><span data-i18n="digipeater-path.4429577b">Digipeater path</span><input name="digiPath" maxlength="255" placeholder="WIDE1-1,WIDE2-1" data-i18n-placeholder="wide1-1-wide2-1.bd984e03"></label>
+                <label data-connection-types="NDJSON KISS_TCP KISS_SERIAL TNC2_TCP TNC2_SERIAL KENWOOD_SERIAL"><span data-i18n="digipeater-path.4429577b">Digipeater path</span><input name="digiPath" maxlength="255" placeholder="WIDE1-1,WIDE2-1" data-i18n-placeholder="wide1-1-wide2-1.bd984e03"></label>
                 <label data-connection-types="KISS_TCP KISS_SERIAL TNC2_TCP TNC2_SERIAL KENWOOD_SERIAL"><span data-i18n="transmit-spacing-milliseconds.f10ad016">Transmit spacing (milliseconds)</span><input name="transmitSpacingMs" type="number" min="0" max="2147483647" step="1" value="1000" required></label>
             </div>
             <p data-connection-types="KENWOOD_SERIAL"><span data-i18n="kenwood-packet-command-mode-reset-mycall-and-mon.5ed87cc6">Kenwood packet/command mode. RESET, MYCALL and monitor settings are applied automatically.</span></p>

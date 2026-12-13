@@ -24,6 +24,7 @@ import static org.mockito.Mockito.*;
 import com.kc1vmz.aprswc.accessor.CommunicationPolicyAccessor;
 import com.kc1vmz.aprswc.accessor.IgnoreStationAccessor;
 import com.kc1vmz.aprswc.communication.CommunicationInstanceManager;
+import com.kc1vmz.aprswc.communication.NdjsonSendException;
 import com.kc1vmz.aprswc.content.PolicyContentService;
 import com.kc1vmz.aprswc.content.TinyTopicsClient;
 import com.kc1vmz.aprswc.database.*;
@@ -35,6 +36,7 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -181,6 +183,35 @@ class PolicyAutomationTest {
 
     private StationPacket status(Station station, String text) {
         return new StationPacket(null, route, station.getCallsign(), null, ">" + text, null);
+    }
+
+    @Test
+    void uncertainNdjsonScheduledTransmissionIsNotAutomaticallyRetried() {
+        var p = policy(CommunicationEventType.SCHEDULED_ONCE);
+        p.setMessageType(MessageType.STATUS_REPORT);
+        p = accessor.replace(p.getId(), p).block();
+        when(communications.isNdjson(route)).thenReturn(true);
+        List<Consumer<NdjsonSendException>> failures = new ArrayList<>();
+        when(communications.sendRemotePolicy(
+                        any(), any(), nullable(String.class), any(), anyBoolean(), any(), any(), any(), any()))
+                .thenAnswer(call -> {
+                    assertThat(call.getArgument(4, Boolean.class)).isTrue();
+                    assertThat(call.getArgument(5, BooleanSupplier.class).getAsBoolean())
+                            .isTrue();
+                    failures.add(call.getArgument(8));
+                    return true;
+                });
+        Instant now = Instant.now().plusSeconds(1).truncatedTo(ChronoUnit.MILLIS);
+        due(p, now);
+        processor.tick(now);
+        assertThat(outcome(p)).isEqualTo("REMOTE_PENDING");
+        processor.tick(now.plusSeconds(120));
+        assertThat(outcome(p)).isEqualTo("REMOTE_PENDING");
+        failures.getFirst().accept(new NdjsonSendException("UNCERTAIN"));
+        processor.tick(now.plusSeconds(1200));
+        assertThat(outcome(p)).isEqualTo("UNCERTAIN");
+        assertThat(failures).hasSize(1);
+        verify(communications, never()).sendStatus(any(), any(), any(), any(), any());
     }
 
     @Test

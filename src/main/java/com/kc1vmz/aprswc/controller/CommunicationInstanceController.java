@@ -18,11 +18,14 @@
 package com.kc1vmz.aprswc.controller;
 
 import com.kc1vmz.aprswc.communication.CommunicationInstanceService;
+import com.kc1vmz.aprswc.communication.NdjsonHttp;
 import com.kc1vmz.aprswc.communication.SerialPorts;
 import com.kc1vmz.aprswc.object.CommunicationInstance;
 import java.util.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -49,6 +52,15 @@ public class CommunicationInstanceController {
                                 c.getSerialDevice(), c.getLabel(), "ACTIVE".equals(c.getState())))
                         .toList()))
                 .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    @PostMapping("/ndjson-feeds")
+    public Mono<List<NdjsonHttp.Feed>> feeds(@RequestBody Map<String, String> value) {
+        return Mono.fromCallable(() -> NdjsonHttp.discover(value.get("serverUrl")))
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorMap(error -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cannot discover feeds. Check the server URL, connection and HTTPS certificate."));
     }
 
     @PostMapping

@@ -1,5 +1,18 @@
 // Spanish UI catalog. Protocol identifiers and user data are not translated.
 Object.assign(globalThis.aprswcCatalogs, {es: {
+    "ndjson.server": "URL del servidor",
+    "ndjson.discover": "Descubrir fuentes",
+    "ndjson.source": "Conexi\u00f3n de origen",
+    "ndjson.choose": "Descubra y seleccione una fuente",
+    "ndjson.select": "Seleccione una fuente",
+    "ndjson.hint": "La recepci\u00f3n y transmisi\u00f3n utilizan esta fuente. Active TX y autorice esta clave en el servidor. El servidor controla el intervalo entre transmisiones.",
+    "ndjson.key": "Clave de transmisi\u00f3n",
+    "ndjson.key-hint": "Se requiere una clave emitida por el servidor. Deje el campo vac\u00edo al editar para conservar la clave guardada.",
+    "ndjson.recovered": "Recuperado (solo registro)",
+    "ndjson.loading": "Descubriendo fuentes\u2026",
+    "ndjson.found": "Seleccione una fuente con transmisi\u00f3n habilitada y permiso para la clave.",
+    "ndjson.empty": "No hay conexiones de origen disponibles.",
+    "label.tx_unavailable": "TX no disponible",
     "station-sender.none": "Abra un centro de bienvenida antes de enviar un mensaje.",
     "station-sender.no-route": "No hay un medio de comunicaci\u00f3n conectado y permitido disponible.",
     "station-sender.choose": "Seleccione un centro de bienvenida",

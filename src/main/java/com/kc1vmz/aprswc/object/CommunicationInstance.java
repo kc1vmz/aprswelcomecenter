@@ -48,13 +48,49 @@ public class CommunicationInstance {
     private Integer port;
     private Integer baudRate;
     private Integer transmitSpacingMs;
+    private String serverUrl;
+    private String sourceId;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String apiKey;
 
     public CommunicationInstance() {
         this(1000);
     }
 
     public CommunicationInstance(Integer transmitSpacingMs) {
+        this(transmitSpacingMs, null, null, null);
+    }
+
+    public CommunicationInstance(Integer transmitSpacingMs, String serverUrl, String sourceId, String apiKey) {
         this.transmitSpacingMs = transmitSpacingMs;
+        this.serverUrl = serverUrl;
+        this.sourceId = sourceId;
+        this.apiKey = apiKey;
+    }
+
+    public String getServerUrl() {
+        return serverUrl;
+    }
+
+    public void setServerUrl(String value) {
+        serverUrl = value;
+    }
+
+    public String getSourceId() {
+        return sourceId;
+    }
+
+    public void setSourceId(String value) {
+        sourceId = value;
+    }
+
+    public String getApiKey() {
+        return apiKey;
+    }
+
+    public void setApiKey(String value) {
+        apiKey = value;
     }
 
     public Integer getTransmitSpacingMs() {
@@ -181,6 +217,7 @@ public class CommunicationInstance {
 
     public String getLabel() {
         return switch (type) {
+            case "NDJSON" -> "NDJSON: " + serverUrl + " (" + sourceId + ")";
             case "APRS_IS" -> "APRS-IS: " + host + ":" + port + " (" + username + ")";
             case "KISS_TCP" -> "KISS TCP: " + host + ":" + port;
             case "KENWOOD_SERIAL" -> "Kenwood Serial: " + serialDevice + " (" + baudRate + ", " + username + ")";
