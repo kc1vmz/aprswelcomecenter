@@ -18,12 +18,8 @@
 package com.kc1vmz.aprswc.processor;
 
 import com.kc1vmz.aprswc.accessor.PointOfInterestService;
-import jakarta.annotation.PreDestroy;
-import java.util.concurrent.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -32,29 +28,10 @@ public class PointOfInterestBeaconProcessor {
     private static final Logger log = LoggerFactory.getLogger(PointOfInterestBeaconProcessor.class);
     private final PointOfInterestService service;
     private final ObjectBeaconQueue queue;
-    private final ScheduledExecutorService worker =
-            Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "PointOfInterestBeacons"));
 
     public PointOfInterestBeaconProcessor(PointOfInterestService service, ObjectBeaconQueue queue) {
         this.service = service;
         this.queue = queue;
-    }
-
-    @EventListener(ApplicationReadyEvent.class)
-    public void start() {
-        worker.scheduleWithFixedDelay(this::cycle, 60, 600, TimeUnit.SECONDS);
-    }
-
-    void cycle() {
-        try {
-            var snapshots = service.liveSnapshots();
-            for (int i = 0; i < snapshots.size(); i++) {
-                var snapshot = snapshots.get(i);
-                worker.schedule(() -> offer(snapshot, true), i * 600000L / snapshots.size(), TimeUnit.MILLISECONDS);
-            }
-        } catch (RuntimeException failure) {
-            log.error("POI beacon cycle failed", failure);
-        }
     }
 
     @TransactionalEventListener
@@ -78,10 +55,5 @@ public class PointOfInterestBeaconProcessor {
         var beacon = snapshot.beacon(active);
         beacon.setTransmissionPermitted(() -> service.canSend(snapshot, active));
         queue.offer(beacon);
-    }
-
-    @PreDestroy
-    public void stop() {
-        worker.shutdownNow();
     }
 }

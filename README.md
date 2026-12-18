@@ -521,6 +521,8 @@ Welcome Center and POI beacons and bulletins use the eligible active, connected 
 
 Packets and positions are still stored globally. Commands received on excluded methods are ignored without acknowledgment, and excluded methods cannot trigger automatic entry/exit messages. Selection is checked again before queued transmissions are written. Changing a selection does not restart connection threads or withdraw objects from removed connections. Newly added routes receive immediate live beacons for open centers and available POIs, subject to connection availability.
 
+The communication method editor has an **Object beacon interval (minutes)** setting for periodic Welcome Center and Point of Interest beacons. It defaults to 10 minutes per method. Set it to 0 to disable periodic beacons on that connection. Changes such as opening or closing a center or disabling a Point of Interest still queue beacons on eligible routes.
+
 ## Points of Interest
 
 Use **Points of Interest** on a Welcome Center card to create, edit, or delete its points of interest. Enter coordinates in APRS notation or decimal degrees, or choose a location on the map. Points of Interest may be outside the center's regions.

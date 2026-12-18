@@ -100,6 +100,45 @@ class CommunicationInstanceControllerTest {
     }
 
     @Test
+    void objectBeaconIntervalDefaultsPersistsAndRejectsInvalidValues() {
+        var body = new HashMap<String, Object>(Map.of(
+                "type", "KISS_TCP", "state", "PAUSED", "host", "localhost", "port", 8001, "digiPath", "WIDE1-1"));
+        client.post()
+                .uri("/api/v1/communication-instances")
+                .bodyValue(body)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.objectBeaconIntervalMinutes")
+                .isEqualTo(10);
+        for (int minutes : new int[] {0, 30}) {
+            body.put("objectBeaconIntervalMinutes", minutes);
+            client.post()
+                    .uri("/api/v1/communication-instances")
+                    .bodyValue(body)
+                    .exchange()
+                    .expectStatus()
+                    .isOk()
+                    .expectBody()
+                    .jsonPath("$.objectBeaconIntervalMinutes")
+                    .isEqualTo(minutes);
+        }
+        assertThat(repository.findAll())
+                .extracting(c -> c.getObjectBeaconIntervalMinutes())
+                .containsExactlyInAnyOrder(10, 0, 30);
+        for (Number minutes : List.of(-1, 1.5)) {
+            body.put("objectBeaconIntervalMinutes", minutes);
+            client.post()
+                    .uri("/api/v1/communication-instances")
+                    .bodyValue(body)
+                    .exchange()
+                    .expectStatus()
+                    .isBadRequest();
+        }
+    }
+
+    @Test
     void transmitSpacingDefaultsPersistsAndRejectsNegativeValues() {
         var body = new HashMap<String, Object>();
         body.put("type", "KISS_TCP");

@@ -68,6 +68,5 @@ class PointOfInterestBeaconProcessorTest {
         verify(queue).offer(capture.capture());
         assertThat(capture.getValue().getObjectName()).isEqualTo("LANDMARK9");
         assertThat(capture.getValue().isActive()).isFalse();
-        processor.stop();
     }
 }

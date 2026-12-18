@@ -194,4 +194,10 @@ ALTER TABLE application_settings DROP COLUMN IF EXISTS kiss_port;
     <changeSet id="032-ndjson-communication" author="aprswc" dbms="h2">
         <sqlFile path="032-ndjson-communication.sql" relativeToChangelogFile="true"/>
     </changeSet>
+    <changeSet id="033-object-beacon-interval" author="aprswc" dbms="h2">
+        <sql>
+            ALTER TABLE communication_instances ADD COLUMN object_beacon_interval_minutes INTEGER DEFAULT 10 NOT NULL
+                CHECK (object_beacon_interval_minutes &gt;= 0);
+        </sql>
+    </changeSet>
 </databaseChangeLog>

@@ -17,21 +17,28 @@
  */
 package com.kc1vmz.aprswc.processor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import com.kc1vmz.aprswc.accessor.*;
 import com.kc1vmz.aprswc.communication.CommunicationInstanceManager;
+import com.kc1vmz.aprswc.communication.CommunicationScope;
 import com.kc1vmz.aprswc.communication.MessageIdentifierService;
 import com.kc1vmz.aprswc.content.InformationResponseText;
 import com.kc1vmz.aprswc.content.PolicyContentService;
 import com.kc1vmz.aprswc.database.ApplicationSettingsRepository;
+import com.kc1vmz.aprswc.database.CommunicationInstanceRepository;
 import com.kc1vmz.aprswc.enumeration.*;
 import com.kc1vmz.aprswc.object.*;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 class ClosedCenterProcessingTest {
@@ -56,16 +63,84 @@ class ClosedCenterProcessingTest {
 
     @Test
     void periodicBeaconsOnlyForOpenCenters() {
-        var processor = new WelcomeCenterObjectBeaconProcessor();
         var queue = mock(ObjectBeaconQueue.class);
-        ReflectionTestUtils.setField(processor, "objectBeaconQueue", queue);
+        var processor = new WelcomeCenterObjectBeaconProcessor(null, null, null, queue);
+        var route = new CommunicationInstance();
+        route.setId(UUID.randomUUID());
         var center = center();
         center.setStatus(WelcomeCenterStatus.CLOSED);
-        processor.beaconWelcomeCenterObject(center);
+        processor.beaconWelcomeCenterObject(center, route);
         verifyNoInteractions(queue);
         center.setStatus(WelcomeCenterStatus.OPEN);
-        processor.beaconWelcomeCenterObject(center);
+        processor.beaconWelcomeCenterObject(center, route);
         verify(queue).offer(any());
+    }
+
+    @Test
+    void periodicBeaconsUseEachRouteIntervalAndRejectQueuedBeaconsAfterDisabling() {
+        var accessor = mock(WelcomeCenterAccessor.class);
+        var pois = mock(PointOfInterestService.class);
+        var instances = mock(CommunicationInstanceRepository.class);
+        var queue = mock(ObjectBeaconQueue.class);
+        var center = center();
+        center.setStatus(WelcomeCenterStatus.OPEN);
+        when(accessor.findAll()).thenReturn(Flux.just(center));
+        when(accessor.findOpenById(center.getId())).thenReturn(Mono.just(center));
+        var fast = routeWithInterval(10);
+        var slow = routeWithInterval(30);
+        var disabled = routeWithInterval(0);
+        when(instances.findAll()).thenReturn(List.of(fast, slow, disabled));
+        when(instances.findById(fast.getId())).thenReturn(Optional.of(fast));
+        var snapshot = new PointOfInterestService.Snapshot(
+                UUID.randomUUID(),
+                1,
+                "TESTPO",
+                "",
+                "4218.00N",
+                "07106.00W",
+                "c",
+                "/",
+                center.getCallsign(),
+                true,
+                CommunicationScope.of(center));
+        when(pois.liveSnapshots()).thenReturn(List.of(snapshot));
+
+        var processor = new WelcomeCenterObjectBeaconProcessor(accessor, pois, instances, queue);
+        try {
+            processor.queueDueBeacons(0);
+            var first = ArgumentCaptor.forClass(ObjectBeacon.class);
+            verify(queue, timeout(2000).times(4)).offer(first.capture());
+            assertThat(first.getAllValues())
+                    .extracting(ObjectBeacon::getTargetInstanceIds)
+                    .containsExactlyInAnyOrder(
+                            Set.of(fast.getId()), Set.of(fast.getId()), Set.of(slow.getId()), Set.of(slow.getId()));
+            var fastCenter = first.getAllValues().stream()
+                    .filter(b -> b.getObjectName().equals(center.getCallsign()))
+                    .filter(b -> b.getTargetInstanceIds().contains(fast.getId()))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(fastCenter.isTransmissionPermitted()).isTrue();
+            clearInvocations(queue);
+            processor.queueDueBeacons(TimeUnit.MINUTES.toNanos(10));
+            var second = ArgumentCaptor.forClass(ObjectBeacon.class);
+            verify(queue, timeout(2000).times(2)).offer(second.capture());
+            assertThat(second.getAllValues())
+                    .allMatch(b -> b.getTargetInstanceIds().equals(Set.of(fast.getId())));
+            fast.setObjectBeaconIntervalMinutes(0);
+            assertThat(fastCenter.isTransmissionPermitted()).isFalse();
+            clearInvocations(queue);
+            processor.queueDueBeacons(TimeUnit.MINUTES.toNanos(20));
+            verifyNoInteractions(queue);
+        } finally {
+            processor.stop();
+        }
+    }
+
+    private CommunicationInstance routeWithInterval(int minutes) {
+        var route = new CommunicationInstance();
+        route.setId(UUID.randomUUID());
+        route.setObjectBeaconIntervalMinutes(minutes);
+        return route;
     }
 
     @Test

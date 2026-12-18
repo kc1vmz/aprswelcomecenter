@@ -24,6 +24,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "communication_instances")
 public class CommunicationInstance {
+    public static final int DEFAULT_OBJECT_BEACON_INTERVAL_MINUTES = 10;
+
     @Id
     private UUID id;
 
@@ -48,6 +50,7 @@ public class CommunicationInstance {
     private Integer port;
     private Integer baudRate;
     private Integer transmitSpacingMs;
+    private Integer objectBeaconIntervalMinutes;
     private String serverUrl;
     private String sourceId;
 
@@ -59,11 +62,17 @@ public class CommunicationInstance {
     }
 
     public CommunicationInstance(Integer transmitSpacingMs) {
-        this(transmitSpacingMs, null, null, null);
+        this(transmitSpacingMs, DEFAULT_OBJECT_BEACON_INTERVAL_MINUTES, null, null, null);
     }
 
-    public CommunicationInstance(Integer transmitSpacingMs, String serverUrl, String sourceId, String apiKey) {
+    public CommunicationInstance(
+            Integer transmitSpacingMs,
+            Integer objectBeaconIntervalMinutes,
+            String serverUrl,
+            String sourceId,
+            String apiKey) {
         this.transmitSpacingMs = transmitSpacingMs;
+        this.objectBeaconIntervalMinutes = objectBeaconIntervalMinutes;
         this.serverUrl = serverUrl;
         this.sourceId = sourceId;
         this.apiKey = apiKey;
@@ -101,6 +110,16 @@ public class CommunicationInstance {
         if (value != null && value.doubleValue() != value.intValue())
             throw new IllegalArgumentException("Transmit spacing must be an integer in milliseconds");
         transmitSpacingMs = value == null ? null : value.intValue();
+    }
+
+    public Integer getObjectBeaconIntervalMinutes() {
+        return objectBeaconIntervalMinutes;
+    }
+
+    public void setObjectBeaconIntervalMinutes(Number value) {
+        if (value != null && value.doubleValue() != value.intValue())
+            throw new IllegalArgumentException("Object beacon interval must be a whole number of minutes");
+        objectBeaconIntervalMinutes = value == null ? null : value.intValue();
     }
 
     public UUID getId() {

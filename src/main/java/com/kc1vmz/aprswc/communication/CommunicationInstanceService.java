@@ -163,6 +163,11 @@ public class CommunicationInstanceService {
     }
 
     private static void validate(CommunicationInstance c) {
+        if (c.getObjectBeaconIntervalMinutes() == null || c.getObjectBeaconIntervalMinutes() < 0)
+            throw new ApiFailure(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_OBJECT_BEACON_INTERVAL",
+                    "Object beacon interval must be zero or a positive whole number of minutes");
         if ("NDJSON".equals(c.getType())) {
             try {
                 c.setServerUrl(NdjsonHttp.serverUri(c.getServerUrl()).toString());

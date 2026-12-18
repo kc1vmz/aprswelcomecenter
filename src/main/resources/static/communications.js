@@ -90,7 +90,10 @@ function openCommunicationDialog(config = null) {
     communicationForm.reset();
     communicationForm.serialPortPicker.prepare(config?.baudRate, config?.serialDevice);
     if (config) for (const control of communicationForm.elements) {
-        if (control.name) control.value = config[control.name] ?? (control.name === 'baudRate' ? '9600' : '');
+        if (!control.name) continue;
+        const fallback = control.name === 'baudRate' ? '9600'
+            : control.name === 'objectBeaconIntervalMinutes' ? control.defaultValue : '';
+        control.value = config[control.name] ?? fallback;
     }
     else communicationForm.elements.port.value = 14580;
     previousCommunicationType = communicationForm.elements.type.value;
@@ -180,7 +183,7 @@ communicationForm.addEventListener('submit', async event => {
     const button = communicationForm.querySelector('[type="submit"]');
     button.disabled = true;
     const value = {version: editingCommunication?.version ?? 0};
-    for (const [key, text] of new FormData(communicationForm)) value[key] = ['port', 'baudRate', 'transmitSpacingMs'].includes(key) ? Number(text) : text.trim();
+    for (const [key, text] of new FormData(communicationForm)) value[key] = ['port', 'baudRate', 'transmitSpacingMs', 'objectBeaconIntervalMinutes'].includes(key) ? Number(text) : text.trim();
     try {
         await communicationRequest('/api/v1/communication-instances' + (editingCommunication ? `/${editingCommunication.id}` : ''), editingCommunication ? 'PUT' : 'POST', value);
         communicationForm.elements.apiKey.value = '';
