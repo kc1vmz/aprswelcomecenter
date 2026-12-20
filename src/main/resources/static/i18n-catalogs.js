@@ -1,6 +1,22 @@
 // English is the source catalog. xxEnglish exposes missing UI bindings.
 (() => {
     const en = {
+    "migration.export": "Export",
+    "migration.group": "Configuration Migration",
+    "migration.select": "Import Welcome Center",
+    "migration.import": "Import",
+    "migration.save": "Save your changes before exporting.",
+    "migration.check": "Checking migration file\u2026",
+    "migration.summary": "{0} ({1}) \u2014 Regions: {2} \u00b7 Policies: {3} \u00b7 Points of interest: {4}",
+    "migration.expired": "Expired one-time policies excluded: {0}.",
+    "migration.topics": "Check Tiny Topics on this server for {0} policy or policies.",
+    "migration.preview": "Import this center as closed, with all communication methods selected and all points of interest temporarily unavailable?",
+    "migration.done": "Welcome Center Imported",
+    "migration.review": "The center is closed. Review its settings, adjust communication methods (currently All), then open the center. Points of interest stay unavailable until you enable them individually.",
+    "migration.edit": "Edit Welcome Center",
+    "migration.refresh": "Reload the page to see the imported center.",
+    "api.INVALID_MIGRATION": "Invalid or unsupported Welcome Center migration file.",
+    "api.MIGRATION_DUPLICATE": "A Welcome Center already uses {0}.",
     "ndjson.server": "Server URL",
     "ndjson.discover": "Discover feeds",
     "ndjson.source": "Source connection",

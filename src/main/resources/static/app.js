@@ -1481,6 +1481,7 @@ function openEditDialog(id) {
 }
 
 function openDialog() {
+    centerMigration.reset(editingCenterId);
     aprsSymbolPicker.load(document.querySelector("#center-form"), "symbolId");
     document.querySelector("#form-message").textContent = "";
     document.querySelector("#center-dialog").showModal();
@@ -1561,6 +1562,7 @@ async function useCenterLocation() {
         const form = document.querySelector("#center-form");
         form.elements.longitude.value = coordinate.longitude;
         form.elements.latitude.value = coordinate.latitude;
+        form.dispatchEvent(new Event("change"));
         closeCenterLocationDialog();
     } catch (error) {
         message.textContent = (globalThis.aprswcI18n?.mark("the-selected-point-could-not-be-converted-to-apr.7d0b31f0") ?? "The selected point could not be converted to APRS notation.");

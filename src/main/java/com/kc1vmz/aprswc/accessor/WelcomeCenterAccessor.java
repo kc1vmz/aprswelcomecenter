@@ -124,26 +124,28 @@ public class WelcomeCenterAccessor {
     }
 
     public Mono<WelcomeCenter> create(WelcomeCenter value) {
+        return Mono.fromCallable(() -> transactions.execute(tx -> createInTransaction(value)))
+                .subscribeOn(Schedulers.boundedElastic())
+                .map(createdWelcomeCenter -> {
+                    afterWelcomeCenterCreated(createdWelcomeCenter);
+                    return createdWelcomeCenter;
+                });
+    }
+
+    WelcomeCenter createInTransaction(WelcomeCenter value) {
         value.getRegions().forEach(this::validateRegion);
         if (value.getSymbolCode() == null) value.setSymbolCode(ObjectSymbolTableConstants.DEFAULT_SYMBOL_TABLE_CODE);
         if (value.getSymbolId() == null) value.setSymbolId(ObjectSymbolTableConstants.DEFAULT_SYMBOL_TABLE_ID);
         AprsSymbols.validate(value.getSymbolId(), value.getSymbolCode(), null, null);
         value.setId(null);
         if (value.getStatus() == null) value.setStatus(WelcomeCenterStatus.OPEN);
-        return Mono.fromCallable(() -> transactions.execute(tx -> {
-                    pois.lockNames();
-                    PointOfInterestService.validateSender(value.getCallsign());
-                    value.setCallsign(AprsCallsign.normalize(value.getCallsign()));
-                    pois.validateCenterName(value.getCallsign());
-                    routing.validate(value);
-                    value.setRoutingVersion(0);
-                    return centers.saveAndFlush(value);
-                }))
-                .subscribeOn(Schedulers.boundedElastic())
-                .map(createdWelcomeCenter -> {
-                    afterWelcomeCenterCreated(createdWelcomeCenter);
-                    return createdWelcomeCenter;
-                });
+        pois.lockNames();
+        PointOfInterestService.validateSender(value.getCallsign());
+        value.setCallsign(AprsCallsign.normalize(value.getCallsign()));
+        pois.validateCenterName(value.getCallsign());
+        routing.validate(value);
+        value.setRoutingVersion(0);
+        return centers.saveAndFlush(value);
     }
 
     private void afterWelcomeCenterCreated(WelcomeCenter welcomeCenter) {

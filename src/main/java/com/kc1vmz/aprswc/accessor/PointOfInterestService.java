@@ -190,6 +190,10 @@ public class PointOfInterestService {
 
     @Transactional
     public View save(UUID centerId, UUID id, Edit edit) {
+        return save(centerId, id, edit, true);
+    }
+
+    View save(UUID centerId, UUID id, Edit edit, boolean notify) {
         lockNames();
         var center = center(centerId);
         validateSender(center.getCallsign());
@@ -241,7 +245,7 @@ public class PointOfInterestService {
         p.setTemporarilyUnavailable(edit.temporarilyUnavailable());
         p.setBeaconGeneration(p.getBeaconGeneration() + 1);
         p = pois.saveAndFlush(p);
-        events.publishEvent(new Changed(previous, snapshot(p)));
+        if (notify) events.publishEvent(new Changed(previous, snapshot(p)));
         return view(p);
     }
 
@@ -311,7 +315,7 @@ public class PointOfInterestService {
         return pois.findAll().stream().map(this::snapshot).filter(Snapshot::up).toList();
     }
 
-    private String coordinate(String text, boolean latitude) {
+    String coordinate(String text, boolean latitude) {
         String value = Objects.toString(text, "").trim().toUpperCase(Locale.ROOT);
         int width = latitude ? 2 : 3, maximum = latitude ? 90 : 180;
         try {

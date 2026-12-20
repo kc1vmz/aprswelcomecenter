@@ -6,9 +6,9 @@
     <title data-i18n="aprs-welcome-center.907bcd00">APRS Welcome Center</title>
     <link rel="icon" href="/favicon.ico?v=20260918-1" type="image/x-icon">
     <link rel="icon" href="/favicon.svg?v=20260918-1" type="image/svg+xml">
-    <script src="/i18n-catalogs.js?v=20261127-sender"></script>
-    <script src="/i18n-es.js?v=20261127-sender"></script>
-    <script src="/i18n-fr.js?v=20261127-sender"></script>
+    <script src="/i18n-catalogs.js?v=20261219-migration"></script>
+    <script src="/i18n-es.js?v=20261219-migration"></script>
+    <script src="/i18n-fr.js?v=20261219-migration"></script>
     <script src="/i18n.js?v=20261119-i18n2"></script>
     <script src="/theme.js?v=20261119-i18n2"></script>
     <link rel="stylesheet" href="/webjars/leaflet/1.9.4/leaflet.css">
@@ -243,6 +243,7 @@
                 <button type="button" id="delete-center-from-details" class="danger details-delete" hidden>
                     <span data-i18n="delete-welcome-center.413cd39f">Delete Welcome Center</span>
                 </button>
+                <button type="button" class="secondary" id="export-center" hidden><span data-i18n="migration.export">Export</span></button>
                 <button type="button" id="cancel-center" class="secondary"><span data-i18n="cancel.19766ed6">Cancel</span></button>
                 <button type="submit" id="save-center"><span data-i18n="create-welcome-center.325ea174">Create Welcome Center</span></button>
             </div>
@@ -1035,6 +1036,21 @@
             <div class="form-actions"><button type="button" id="cancel-communication" class="secondary"><span data-i18n="cancel.19766ed6">Cancel</span></button><button type="submit"><span data-i18n="save-connection.df24ef12">Save connection</span></button></div>
         </form>
     </dialog>
+    <dialog id="migration-dialog" aria-labelledby="migration-title">
+        <form method="dialog">
+            <div class="dialog-heading">
+                <h2 id="migration-title"></h2>
+                <button class="icon-button" data-i18n-aria-label="close.7d9eb7ac" aria-label="Close">&times;</button>
+            </div>
+            <p id="migration-summary"></p>
+            <p id="migration-warning"></p>
+            <p id="migration-message" role="status" class="form-message"></p>
+            <div class="form-actions">
+                <button class="secondary" data-i18n="close.7d9eb7ac">Close</button>
+                <button type="button" id="migration-action"></button>
+            </div>
+        </form>
+    </dialog>
     <dialog id="settings-dialog">
         <form id="settings-form">
             <div class="dialog-heading">
@@ -1076,6 +1092,11 @@
             <fieldset>
                 <legend><span data-i18n="content-settings.a4f51421">Content Settings</span></legend>
                 <label><span data-i18n="tinytopics-server-url.cc0c02f4">TinyTopics server URL</span><input name="tinyTopicsServerUrl" type="url" maxlength="2048" value="http://www.tiny-topics.com:8088" required></label>
+            </fieldset>
+            <fieldset>
+                <legend data-i18n="migration.group">Configuration Migration</legend>
+                <input type="file" hidden id="migration-file" accept=".json,application/json">
+                <button type="button" class="secondary" id="migration-select" data-i18n="migration.select">Import Welcome Center</button>
             </fieldset>
             <p id="settings-message" class="form-message" role="status" aria-live="polite"></p>
             <div class="form-actions">
@@ -1244,7 +1265,8 @@
     <script src="/aprs-symbol-picker.js?v=20261119-i18n2"></script>
     <script src="/policy-content.js?v=20261119-text-required"></script>
     <script src="/policy-automation.js?v=20261119-i18n2"></script>
-    <script src="/app.js?v=20261127-sender"></script>
+    <script src="/app.js?v=20261219-migration"></script>
+    <script src="/migration.js?v=1"></script>
     <script src="/region-import.js?v=20261119-i18n2"></script>
     <script src="/points-of-interest.js?v=20261119-i18n2"></script>
     <script src="/center-communications.js?v=20261119-i18n2"></script>
