@@ -52,7 +52,9 @@ public class WelcomeCenterLifecycle {
         var previous = event.previous();
         var updated = event.updated();
         try {
-            if (previous.status() != updated.status()) {
+            if (previous == null) {
+                if (updated.status() == WelcomeCenterStatus.OPEN) announceOpen(updated);
+            } else if (previous.status() != updated.status()) {
                 if (updated.status() == WelcomeCenterStatus.CLOSED) onWelcomeCenterClosed(previous, updated);
                 else onWelcomeCenterOpened(previous, updated);
             } else if (updated.status() == WelcomeCenterStatus.OPEN

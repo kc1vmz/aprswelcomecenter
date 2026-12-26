@@ -22,8 +22,10 @@ import static org.mockito.Mockito.*;
 
 import com.kc1vmz.aprswc.accessor.WelcomeCenterLifecycle;
 import com.kc1vmz.aprswc.database.WelcomeCenterRepository;
+import com.kc1vmz.aprswc.enumeration.MessageType;
 import com.kc1vmz.aprswc.enumeration.WelcomeCenterStatus;
 import com.kc1vmz.aprswc.object.*;
+import com.kc1vmz.aprswc.processor.StationMessageQueue;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,9 @@ class WelcomeCenterStatusControllerTest {
     @MockitoSpyBean
     WelcomeCenterLifecycle lifecycle;
 
+    @MockitoSpyBean
+    StationMessageQueue messages;
+
     private WelcomeCenter create(String callsign) {
         return client.post()
                 .uri("/api/v1/welcome-centers")
@@ -66,6 +71,30 @@ class WelcomeCenterStatusControllerTest {
                 .exchange()
                 .expectStatus()
                 .isOk();
+    }
+
+    @Test
+    void creationQueuesOpeningBulletinOnlyForOpenCenters() {
+        client.post()
+                .uri("/api/v1/welcome-centers")
+                .bodyValue(Map.of("callsign", "N1OPEN", "status", "OPEN"))
+                .exchange()
+                .expectStatus()
+                .isCreated();
+        verify(messages)
+                .offer(argThat(message -> message.getCallsignFrom().equals("N1OPEN")
+                        && message.getCallsignTo().equals("BLN0")
+                        && message.getMessageType() == MessageType.BULLETIN
+                        && message.getContent().equals("APRS Welcome Center 'N1OPEN' open - send HELP for commands.")));
+
+        client.post()
+                .uri("/api/v1/welcome-centers")
+                .bodyValue(Map.of("callsign", "N1SHUT", "status", "CLOSED"))
+                .exchange()
+                .expectStatus()
+                .isCreated();
+        verify(messages, never())
+                .offer(argThat(message -> message.getCallsignFrom().equals("N1SHUT")));
     }
 
     @Test

@@ -145,7 +145,9 @@ public class WelcomeCenterAccessor {
         pois.validateCenterName(value.getCallsign());
         routing.validate(value);
         value.setRoutingVersion(0);
-        return centers.saveAndFlush(value);
+        WelcomeCenter saved = centers.saveAndFlush(value);
+        if (saved.isOpen()) events.publishEvent(new WelcomeCenterChanged(null, WelcomeCenterSnapshot.of(saved)));
+        return saved;
     }
 
     private void afterWelcomeCenterCreated(WelcomeCenter welcomeCenter) {
