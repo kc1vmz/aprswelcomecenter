@@ -7,5 +7,5 @@ copy ..\README.md target
 copy ..\installers\linux\aprswc_installer.sh target
 copy ..\installers\linux\aprswc_uninstaller.sh target
 copy ..\installers\windows\aprswc_installer.bat target
-copy ..\target\aprs-welcome-center-1.1.2.jar target
-copy ..\target\aprs-welcome-center-1.1.2.deb target
+copy ..\target\aprs-welcome-center-1.1.3.jar target
+copy ..\target\aprs-welcome-center-1.1.3.deb target
