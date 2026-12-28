@@ -18,12 +18,31 @@
 package com.kc1vmz.aprswc.object;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import jakarta.persistence.*;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
 @Table(name = "points_of_interest")
 public class PointOfInterest {
+    @Embedded
+    private DigiPath pathOverride = DigiPath.DEFAULT;
+
+    public DigiPath getPathOverride() {
+        return pathOverride;
+    }
+
+    public void setPathOverride(DigiPath pathOverride) {
+        this.pathOverride = Objects.requireNonNullElse(pathOverride, DigiPath.DEFAULT);
+    }
+
+    public PointOfInterest() {}
+
+    public PointOfInterest(DigiPath pathOverride) {
+        setPathOverride(pathOverride);
+    }
+
     @Id
     private UUID id;
 

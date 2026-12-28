@@ -29,6 +29,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ScopedTransmissionTest {
@@ -57,7 +58,8 @@ class ScopedTransmissionTest {
         var centers = mock(WelcomeCenterRepository.class);
         when(centers.findById(id)).thenReturn(Optional.of(center));
         when(centers.findByCallsignIgnoreCase("N1TEST")).thenReturn(Optional.of(center));
-        var routing = new CenterCommunicationRouting(centers, mock(CommunicationInstanceRepository.class), null, null);
+        var routing = new CenterCommunicationRouting(
+                centers, mock(CommunicationInstanceRepository.class), mock(JdbcTemplate.class), null);
         var manager = new CommunicationInstanceManager(
                 mock(CommunicationInstanceRepository.class), new StationPacketQueue(), mock(APRSUtilityAccessor.class));
         ReflectionTestUtils.setField(manager, "routing", routing);

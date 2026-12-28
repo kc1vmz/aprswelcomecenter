@@ -86,6 +86,7 @@ class WelcomeCenterMigrationTest {
                     .doesNotContain(
                             "Past",
                             "temporarilyUnavailable",
+                            "pathOverride",
                             "communicationMode",
                             "communicationInstanceIds",
                             "\"status\"",

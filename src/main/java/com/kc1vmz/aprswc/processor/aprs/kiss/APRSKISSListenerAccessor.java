@@ -114,14 +114,14 @@ public abstract class APRSKISSListenerAccessor extends PacketLoggingTransport {
                 HexFormat.of().withUpperCase().formatHex(packet.getHeaderBytes()));
     }
 
-    private KISSPacket packet(String from, String to, String data) {
+    private KISSPacket packet(String path, String from, String to, String data) {
         KISSPacket p = new KISSPacket();
         p.setCallsignFrom(from);
         p.setCallsignTo(to);
         p.setApplicationName(ApplicationToCallConstant.TOCALL_NC2);
         p.setData(data);
         p.setValid(true);
-        p.setDigipeaters(Arrays.stream(Objects.toString(config.digiPath(), "").split(","))
+        p.setDigipeaters(Arrays.stream(Objects.toString(path, "").split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList());
@@ -142,15 +142,30 @@ public abstract class APRSKISSListenerAccessor extends PacketLoggingTransport {
     }
 
     public void sendStatus(String from, String content) throws IOException {
-        write(AX25PacketBuilder.buildObjectPacket(packet(from, null, ">" + content)));
+        sendStatus(from, content, config.digiPath());
+    }
+
+    @Override
+    public void sendStatus(String from, String content, String path) throws IOException {
+        write(AX25PacketBuilder.buildObjectPacket(packet(path, from, null, ">" + content)));
     }
 
     public void sendMessage(String from, String to, String content) throws IOException {
-        write(AX25PacketBuilder.buildPacket(packet(from, to, content), ":"));
+        sendMessage(from, to, content, config.digiPath());
+    }
+
+    @Override
+    public void sendMessage(String from, String to, String content, String path) throws IOException {
+        write(AX25PacketBuilder.buildPacket(packet(path, from, to, content), ":"));
     }
 
     public void sendObject(ObjectBeacon b) throws IOException {
+        sendObject(b, config.digiPath());
+    }
+
+    @Override
+    public void sendObject(ObjectBeacon b, String path) throws IOException {
         write(AX25PacketBuilder.buildObjectPacket(
-                packet(b.getCallsignFrom(), null, ";" + APRSInternetServerListenerAccessor.objectData(b))));
+                packet(path, b.getCallsignFrom(), null, ";" + APRSInternetServerListenerAccessor.objectData(b))));
     }
 }

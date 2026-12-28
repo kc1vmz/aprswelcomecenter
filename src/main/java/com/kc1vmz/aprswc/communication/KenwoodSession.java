@@ -52,7 +52,7 @@ final class KenwoodSession implements AutoCloseable {
         command("\003", 3000);
         command("RESET\r", 10000);
         command("MYCALL " + config.username() + "\r", 3000);
-        command(unproto(ApplicationToCallConstant.TOCALL_NC2), 3000);
+        command(unproto(ApplicationToCallConstant.TOCALL_NC2, config.digiPath()), 3000);
         for (String setting : new String[] {
             "ECHO OFF",
             "MONITOR ON",
@@ -67,9 +67,8 @@ final class KenwoodSession implements AutoCloseable {
         }) command(setting + "\r", 3000);
     }
 
-    private String unproto(String destination) {
-        return "UNPROTO " + destination
-                + (config.digiPath() == null || config.digiPath().isBlank() ? "" : " VIA " + config.digiPath()) + "\r";
+    private String unproto(String destination, String path) {
+        return "UNPROTO " + destination + (path == null || path.isBlank() ? "" : " VIA " + path) + "\r";
     }
 
     private void command(String text, long timeout) throws IOException {
@@ -98,11 +97,15 @@ final class KenwoodSession implements AutoCloseable {
     }
 
     synchronized void send(String destination, String information, Runnable onWritten) throws IOException {
+        send(destination, information, config.digiPath(), onWritten);
+    }
+
+    synchronized void send(String destination, String information, String path, Runnable onWritten) throws IOException {
         // Control characters would execute commands or prematurely terminate a packet.
         if (information.length() > 255 || information.chars().anyMatch(c -> c < 32 || c > 126))
             throw new IOException("Kenwood payload must be at most 255 printable ASCII characters");
         validateAddress(destination);
-        command(unproto(destination), 3000);
+        command(unproto(destination, path), 3000);
         write("CONVERS\r");
         pause();
         write(information + "\r");

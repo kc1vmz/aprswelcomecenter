@@ -1,5 +1,14 @@
 // Spanish UI catalog. Protocol identifiers and user data are not translated.
 Object.assign(globalThis.aprswcCatalogs, {es: {
+    "center.ownership": "Datos del propietario",
+    "path.title": "Ruta de digipeaters",
+    "path.edit": "Editar ruta",
+    "path.DEFAULT": "Predeterminada",
+    "path.DIRECT": "Directa",
+    "path.CUSTOM": "Personalizada",
+    "path.unavailable": "No hay ruta de recepci\u00f3n disponible",
+    "path.unsupported": "Esta radio no puede codificar esta ruta.",
+    "api.INVALID_DIGI_PATH": "Introduzca hasta ocho saltos separados por comas, sin saltos vac\u00edos, marcas de uso ni c\u00f3digos de APRS-IS.",
     "migration.export": "Exportar",
     "migration.group": "Migraci\u00f3n de configuraci\u00f3n",
     "migration.select": "Importar centro de bienvenida",

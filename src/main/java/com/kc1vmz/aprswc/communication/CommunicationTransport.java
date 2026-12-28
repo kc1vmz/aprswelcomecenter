@@ -28,9 +28,21 @@ public interface CommunicationTransport extends AutoCloseable {
 
     void sendMessage(String from, String to, String content) throws IOException;
 
+    default void sendMessage(String from, String to, String content, String path) throws IOException {
+        sendMessage(from, to, content);
+    }
+
     void sendStatus(String from, String content) throws IOException;
 
+    default void sendStatus(String from, String content, String path) throws IOException {
+        sendStatus(from, content);
+    }
+
     void sendObject(ObjectBeacon beacon) throws IOException;
+
+    default void sendObject(ObjectBeacon beacon, String path) throws IOException {
+        sendObject(beacon);
+    }
 
     default String readiness() {
         return "CONNECTED";

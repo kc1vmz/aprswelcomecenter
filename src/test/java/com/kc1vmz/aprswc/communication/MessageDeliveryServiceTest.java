@@ -113,12 +113,13 @@ class MessageDeliveryServiceTest {
         wires.clear();
         when(manager.health(any())).thenReturn(new CommunicationInstanceManager.Health("CONNECTED", null, null));
         when(manager.isEligible(any(), any())).thenReturn(true);
-        when(manager.sendUntracked(any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
-            wires.add(call.getArgument(3));
-            guards.add(call.getArgument(4));
-            callbacks.add(call.getArgument(5));
-            return true;
-        });
+        when(manager.sendWithPath(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenAnswer(call -> {
+                    wires.add(call.getArgument(3));
+                    guards.add(call.getArgument(4));
+                    callbacks.add(call.getArgument(5));
+                    return true;
+                });
     }
 
     @Test
@@ -126,7 +127,7 @@ class MessageDeliveryServiceTest {
         jdbc.update("update communication_instances set type='NDJSON' where id=?", UUID.fromString(route));
         var failures = new ArrayList<Consumer<NdjsonSendException>>();
         var requestIds = new ArrayList<String>();
-        when(manager.sendRemoteTracked(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any()))
+        when(manager.sendRemoteTracked(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any(), any()))
                 .thenAnswer(call -> {
                     guards.add(call.getArgument(4));
                     callbacks.add(call.getArgument(5));
@@ -187,13 +188,9 @@ class MessageDeliveryServiceTest {
 
     @Test
     void standaloneRouteSurvivesRestartAndRetriesWithoutSenderCenterRestriction() {
-        when(manager.sendUntracked(any(), any(), any(), any(), any(), any(), eq(true)))
-                .thenAnswer(call -> {
-                    wires.add(call.getArgument(3));
-                    guards.add(call.getArgument(4));
-                    callbacks.add(call.getArgument(5));
-                    return true;
-                });
+        jdbc.update(
+                "update communication_instances set type='TNC2_TCP',digi_path='LORALONG-91' where id=?",
+                UUID.fromString(route));
         var m = new StationMessage(
                 null, "KC1VMZ-4", "WC1", null, null, "Hello", route, MessageType.MESSAGE, null, null, null, true);
         identifiers.prepare(m);
@@ -201,6 +198,7 @@ class MessageDeliveryServiceTest {
         due(m);
         service.tick(Instant.now());
         write(0);
+        jdbc.update("update communication_instances set digi_path='WIDE1-1' where id=?", UUID.fromString(route));
         var restarted =
                 new MessageDeliveryService(jdbc, transactions, managers, centers, policies, connections, ignored);
         restarted.start();
@@ -209,8 +207,9 @@ class MessageDeliveryServiceTest {
         write(1);
         assertThat(wires).hasSize(2);
         assertThat(wires.get(1)).isEqualTo(wires.get(0));
-        verify(manager, times(2)).sendUntracked(eq(route), eq("WC1"), eq("KC1VMZ-4"), any(), any(), any(), eq(true));
-        verify(manager, never()).sendUntracked(any(), any(), any(), any(), any(), any());
+        verify(manager, times(2))
+                .sendWithPath(eq(route), eq("WC1"), eq("KC1VMZ-4"), any(), any(), any(), eq(true), eq("LORALONG-91"));
+        verify(manager, never()).sendWithPath(any(), any(), any(), any(), any(), any(), eq(false), any());
     }
 
     @Test

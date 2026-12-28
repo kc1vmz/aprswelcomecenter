@@ -128,4 +128,20 @@ public class CenterCommunicationRouting {
                         .map(WelcomeCenter::getId)
                         .orElse(null);
     }
+
+    public DigiPath centerPath(UUID id) {
+        if (id == null) return DigiPath.DEFAULT;
+        return jdbc
+                .query(
+                        "select digi_path_mode,digi_path from welcome_centers where id=?",
+                        (rs, i) -> new DigiPath(rs.getString(1), rs.getString(2)),
+                        id)
+                .stream()
+                .findFirst()
+                .orElse(DigiPath.DEFAULT);
+    }
+
+    public DigiPath stationPath(String to) {
+        return DigiPath.station(jdbc, to);
+    }
 }

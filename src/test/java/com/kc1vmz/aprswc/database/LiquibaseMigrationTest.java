@@ -215,7 +215,8 @@ class LiquibaseMigrationTest {
         migrate(ds);
         try (Connection c = ds.getConnection()) {
             assertThat(scalar(c, "select status from welcome_centers")).isEqualTo("CLOSED");
-            assertThat(scalar(c, "select count(*) from databasechangelog")).isEqualTo("33");
+            assertThat(scalar(c, "select count(*) from databasechangelog")).isEqualTo("34");
+            assertThat(scalar(c, "select digi_path_mode from welcome_centers")).isEqualTo("DEFAULT");
             assertThat(scalar(c, "select communication_mode from welcome_centers"))
                     .isEqualTo("SELECTED");
         }

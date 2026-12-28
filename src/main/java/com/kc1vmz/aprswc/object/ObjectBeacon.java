@@ -18,10 +18,23 @@
 package com.kc1vmz.aprswc.object;
 
 import com.kc1vmz.aprswc.communication.CommunicationScope;
+import com.kc1vmz.aprswc.communication.DigiPath;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 public class ObjectBeacon {
+    private DigiPath pathOverride = DigiPath.DEFAULT;
+
+    public DigiPath getPathOverride() {
+        return pathOverride;
+    }
+
+    public void setPathOverride(DigiPath pathOverride) {
+        this.pathOverride = Objects.requireNonNullElse(pathOverride, DigiPath.DEFAULT);
+    }
+
     private String objectName;
     private String callsignFrom;
     private String longitude;
@@ -43,6 +56,31 @@ public class ObjectBeacon {
             String statusMessage,
             boolean active,
             CommunicationScope communicationScope) {
+        this(
+                objectName,
+                callsignFrom,
+                longitude,
+                latitude,
+                symbolCode,
+                symbolId,
+                statusMessage,
+                active,
+                communicationScope,
+                DigiPath.DEFAULT);
+    }
+
+    public ObjectBeacon(
+            String objectName,
+            String callsignFrom,
+            String longitude,
+            String latitude,
+            String symbolCode,
+            String symbolId,
+            String statusMessage,
+            boolean active,
+            CommunicationScope communicationScope,
+            DigiPath pathOverride) {
+        setPathOverride(pathOverride);
         this.objectName = objectName;
         this.callsignFrom = callsignFrom;
         this.longitude = longitude;
@@ -126,17 +164,17 @@ public class ObjectBeacon {
         communicationScope = value;
     }
 
-    public java.util.Set<java.util.UUID> getTargetInstanceIds() {
+    public Set<UUID> getTargetInstanceIds() {
         return targetInstanceIds;
     }
 
-    public void setTargetInstanceIds(java.util.Set<java.util.UUID> value) {
-        targetInstanceIds = java.util.Set.copyOf(value);
+    public void setTargetInstanceIds(Set<UUID> value) {
+        targetInstanceIds = Set.copyOf(value);
     }
 
-    private java.util.function.BooleanSupplier transmissionPermitted = () -> true;
+    private BooleanSupplier transmissionPermitted = () -> true;
 
-    public void setTransmissionPermitted(java.util.function.BooleanSupplier value) {
+    public void setTransmissionPermitted(BooleanSupplier value) {
         transmissionPermitted = value;
     }
 

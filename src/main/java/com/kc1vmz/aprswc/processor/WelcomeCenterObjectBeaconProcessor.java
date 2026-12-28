@@ -163,7 +163,8 @@ public class WelcomeCenterObjectBeaconProcessor {
                     symbolId,
                     statusMessage,
                     true,
-                    CommunicationScope.of(welcomeCenter));
+                    CommunicationScope.of(welcomeCenter),
+                    welcomeCenter.getPathOverride());
             offerPeriodic(objectBeacon, route, () -> welcomeCenterAccessor
                     .findOpenById(welcomeCenter.getId())
                     .filter(current -> Objects.equals(current.getCallsign(), welcomeCenter.getCallsign()))

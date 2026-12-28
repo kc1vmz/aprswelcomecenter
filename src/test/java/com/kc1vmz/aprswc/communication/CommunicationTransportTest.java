@@ -54,6 +54,27 @@ class CommunicationTransportTest {
     }
 
     @Test
+    void flexiblePathsAndDirectTransmissionsDoNotChangeConnectionDefaults() throws Exception {
+        var custom = new DigiPath("CUSTOM", " long-lora-99 , wide2-1 ");
+        assertEquals("LONG-LORA-99,WIDE2-1", custom.path());
+        assertTrue(DigiPath.supported("TNC2_TCP", custom.path()));
+        assertFalse(DigiPath.supported("KISS_SERIAL", custom.path()));
+        assertFalse(DigiPath.supported("KENWOOD_SERIAL", custom.path()));
+        for (String bad : List.of("", "A,,B", "A*", "qAR", "TCPIP", "A:B", "A\rB", "A,B,C,D,E,F,G,H,I"))
+            assertThrows(RuntimeException.class, () -> new DigiPath("CUSTOM", bad));
+        var transport = new APRSTNC2TCPIPListenerAccessor(config("TNC2_TCP", 1));
+        ReflectionTestUtils.setField(transport, "writer", new StringWriter());
+        List<String> history = new ArrayList<>();
+        transport.setPacketLogger(history::add);
+        transport.sendMessage("N1TEST", "W1ABC", "Hello", custom.path());
+        transport.sendStatus("N1TEST", "Local", DigiPath.resolve(new DigiPath("DIRECT", null), "WIDE1-1"));
+        transport.sendStatus("N1TEST", "Default");
+        assertTrue(history.get(0).contains(",LONG-LORA-99,WIDE2-1::"));
+        assertFalse(history.get(1).contains(","));
+        assertTrue(history.get(2).contains(",WIDE1-1:"));
+    }
+
+    @Test
     void statusAndBulletinWireFormatsAcrossTransports() throws Exception {
         var c = config("APRS_IS", 1);
         List<PacketLoggingTransport> transports = List.of(
@@ -68,11 +89,11 @@ class CommunicationTransportTest {
             if (transport instanceof KenwoodSerialTransport) {
                 var session = mock(KenwoodSession.class);
                 doAnswer(call -> {
-                            call.getArgument(2, Runnable.class).run();
+                            call.getArgument(3, Runnable.class).run();
                             return null;
                         })
                         .when(session)
-                        .send(any(), any(), any());
+                        .send(any(), any(), any(), any());
                 ReflectionTestUtils.setField(transport, "session", session);
             } else if (transport instanceof APRSKISSListenerAccessor
                     || transport instanceof APRSTNC2SerialListenerAccessor)

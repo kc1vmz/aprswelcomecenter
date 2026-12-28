@@ -18,18 +18,32 @@
 package com.kc1vmz.aprswc.object;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.enumeration.WelcomeCenterStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.*;
+import java.util.Objects;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
         name = "welcome_centers",
         uniqueConstraints = @UniqueConstraint(name = "uk_welcome_center_callsign", columnNames = "callsign"))
 public class WelcomeCenter {
+    @Embedded
+    private DigiPath pathOverride = DigiPath.DEFAULT;
+
+    public DigiPath getPathOverride() {
+        return pathOverride;
+    }
+
+    public void setPathOverride(DigiPath pathOverride) {
+        this.pathOverride = Objects.requireNonNullElse(pathOverride, DigiPath.DEFAULT);
+    }
+
     @Id
     private UUID id;
 
@@ -69,7 +83,7 @@ public class WelcomeCenter {
     }
 
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 6)
     private WelcomeCenterStatus status;
 
@@ -141,6 +155,43 @@ public class WelcomeCenter {
             String symbolCode,
             String symbolId,
             List<WelcomeRegion> regions) {
+        this(
+                id,
+                name,
+                description,
+                callsign,
+                ownerName,
+                ownerCallsign,
+                organizationName,
+                organizationCallsign,
+                contactName,
+                contactCallsign,
+                longitude,
+                latitude,
+                symbolCode,
+                symbolId,
+                regions,
+                DigiPath.DEFAULT);
+    }
+
+    public WelcomeCenter(
+            UUID id,
+            String name,
+            String description,
+            String callsign,
+            String ownerName,
+            String ownerCallsign,
+            String organizationName,
+            String organizationCallsign,
+            String contactName,
+            String contactCallsign,
+            String longitude,
+            String latitude,
+            String symbolCode,
+            String symbolId,
+            List<WelcomeRegion> regions,
+            DigiPath pathOverride) {
+        setPathOverride(pathOverride);
         this.status = WelcomeCenterStatus.OPEN;
         this.id = id;
         this.name = name;

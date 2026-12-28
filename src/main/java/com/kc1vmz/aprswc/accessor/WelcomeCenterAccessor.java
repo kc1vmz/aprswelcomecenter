@@ -165,7 +165,8 @@ public class WelcomeCenterAccessor {
                     welcomeCenter.getSymbolId(),
                     statusMessage,
                     true,
-                    CommunicationScope.of(welcomeCenter));
+                    CommunicationScope.of(welcomeCenter),
+                    welcomeCenter.getPathOverride());
             objectBeaconQueue.offer(objectBeacon);
         }
     }
@@ -204,6 +205,7 @@ public class WelcomeCenterAccessor {
                     AprsSymbols.validate(symbolId, symbolCode, existing.getSymbolId(), existing.getSymbolCode());
                     existing.setSymbolCode(symbolCode);
                     existing.setSymbolId(symbolId);
+                    existing.setPathOverride(value.getPathOverride());
                     WelcomeCenter saved = centers.saveAndFlush(existing);
                     if (previous.status() != saved.getStatus()
                             || !previous.callsign().equalsIgnoreCase(saved.getCallsign()))
@@ -261,7 +263,8 @@ public class WelcomeCenterAccessor {
                     welcomeCenter.getSymbolId(),
                     statusMessage,
                     false,
-                    CommunicationScope.of(welcomeCenter));
+                    CommunicationScope.of(welcomeCenter),
+                    welcomeCenter.getPathOverride());
             objectBeaconQueue.offer(objectBeacon);
         }
     }

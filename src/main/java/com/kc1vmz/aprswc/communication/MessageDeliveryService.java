@@ -67,7 +67,8 @@ public class MessageDeliveryService {
             Instant expires,
             String state,
             int attempts,
-            boolean standalone) {}
+            boolean standalone,
+            String path) {}
 
     public MessageDeliveryService(
             JdbcTemplate jdbc,
@@ -180,7 +181,8 @@ public class MessageDeliveryService {
                         rs.getTimestamp("expires_at").toInstant(),
                         rs.getString("state"),
                         rs.getInt("attempts"),
-                        rs.getBoolean("standalone")),
+                        rs.getBoolean("standalone"),
+                        rs.getString("resolved_path")),
                 id);
         return values.isEmpty() ? null : values.getFirst();
     }
@@ -278,6 +280,16 @@ public class MessageDeliveryService {
                 Timestamp.from(now),
                 Timestamp.from(now));
         if (claimed == 0) return;
+        var connection = connections.findById(UUID.fromString(d.route())).orElseThrow();
+        String path = d.path() == null
+                ? DigiPath.resolve(DigiPath.station(jdbc, d.to()), connection.getDigiPath())
+                : d.path();
+        if (!DigiPath.supported(connection.getType(), path)) {
+            finish(id, "CANCELLED", now);
+            return;
+        }
+        if (d.path() == null)
+            jdbc.update("update message_deliveries set resolved_path=? where id=? and lease=?", path, id, lease);
         boolean queued = isNdjson(d)
                 ? managers.getObject()
                         .sendRemoteTracked(
@@ -289,25 +301,18 @@ public class MessageDeliveryService {
                                 () -> written(id, lease),
                                 d.standalone(),
                                 d.id() + "-" + d.attempts(),
-                                failure -> remoteFailure(id, lease, failure))
-                : d.standalone()
-                        ? managers.getObject()
-                                .sendUntracked(
-                                        d.route(),
-                                        d.from(),
-                                        d.to(),
-                                        d.content() + "{" + d.number(),
-                                        () -> beforeWrite(id, lease),
-                                        () -> written(id, lease),
-                                        true)
-                        : managers.getObject()
-                                .sendUntracked(
-                                        d.route(),
-                                        d.from(),
-                                        d.to(),
-                                        d.content() + "{" + d.number(),
-                                        () -> beforeWrite(id, lease),
-                                        () -> written(id, lease));
+                                failure -> remoteFailure(id, lease, failure),
+                                path)
+                : managers.getObject()
+                        .sendWithPath(
+                                d.route(),
+                                d.from(),
+                                d.to(),
+                                d.content() + "{" + d.number(),
+                                () -> beforeWrite(id, lease),
+                                () -> written(id, lease),
+                                d.standalone(),
+                                path);
         if (!queued)
             jdbc.update(
                     "update message_deliveries set lease=null,lease_until=null,next_attempt=? where id=? and lease=?",

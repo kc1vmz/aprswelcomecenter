@@ -18,6 +18,7 @@
 package com.kc1vmz.aprswc.processor.aprs.tnc2;
 
 import com.kc1vmz.aprswc.communication.*;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.constants.ApplicationToCallConstant;
 import com.kc1vmz.aprswc.object.*;
 import com.kc1vmz.aprswc.utils.APRSTime;
@@ -61,19 +62,35 @@ public class APRSTNC2TCPIPListenerAccessor extends PacketLoggingTransport {
     }
 
     public void sendStatus(String from, String content) throws IOException {
+        sendStatus(from, content, config.digiPath());
+    }
+
+    @Override
+    public void sendStatus(String from, String content, String path) throws IOException {
         writePacket(String.format(
-                "%s>%s,%s:>%s\r\n", from, ApplicationToCallConstant.TOCALL_NC2, config.digiPath(), content));
+                "%s>%s%s:>%s\r\n", from, ApplicationToCallConstant.TOCALL_NC2, DigiPath.suffix(path), content));
     }
 
     public void sendMessage(String from, String to, String content) throws IOException {
+        sendMessage(from, to, content, config.digiPath());
+    }
+
+    @Override
+    public void sendMessage(String from, String to, String content, String path) throws IOException {
         writePacket(String.format(
-                "%s>%s,%s::%-9s:%s\r\n", from, ApplicationToCallConstant.TOCALL_NC2, config.digiPath(), to, content));
+                "%s>%s%s::%-9s:%s\r\n",
+                from, ApplicationToCallConstant.TOCALL_NC2, DigiPath.suffix(path), to, content));
     }
 
     public void sendObject(ObjectBeacon b) throws IOException {
+        sendObject(b, config.digiPath());
+    }
+
+    @Override
+    public void sendObject(ObjectBeacon b, String path) throws IOException {
         writePacket(String.format(
-                "%s>%s,%s:;%s\r\n",
-                b.getCallsignFrom(), ApplicationToCallConstant.TOCALL_NC2, config.digiPath(), objectData(b)));
+                "%s>%s%s:;%s\r\n",
+                b.getCallsignFrom(), ApplicationToCallConstant.TOCALL_NC2, DigiPath.suffix(path), objectData(b)));
     }
 
     public static String objectData(ObjectBeacon b) {

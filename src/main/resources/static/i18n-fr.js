@@ -1,5 +1,14 @@
 // French UI catalog. Protocol identifiers and user data are not translated.
 Object.assign(globalThis.aprswcCatalogs, {fr: {
+    "center.ownership": "Informations sur le propri\u00e9taire",
+    "path.title": "Chemin de digipeaters",
+    "path.edit": "Modifier le chemin",
+    "path.DEFAULT": "Par d\u00e9faut",
+    "path.DIRECT": "Direct",
+    "path.CUSTOM": "Personnalis\u00e9",
+    "path.unavailable": "Aucune voie de r\u00e9ception disponible",
+    "path.unsupported": "Cette radio ne peut pas encoder ce chemin.",
+    "api.INVALID_DIGI_PATH": "Saisissez jusqu\u2019\u00e0 huit sauts s\u00e9par\u00e9s par des virgules, sans saut vide, marque de passage ni code APRS-IS.",
     "migration.export": "Exporter",
     "migration.group": "Migration de configuration",
     "migration.select": "Importer un centre d\u2019accueil",

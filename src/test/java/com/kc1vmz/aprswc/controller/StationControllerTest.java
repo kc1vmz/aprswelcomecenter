@@ -33,6 +33,7 @@ import com.kc1vmz.aprswc.object.StationPacket;
 import com.kc1vmz.aprswc.object.StationPosition;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,6 +72,42 @@ class StationControllerTest {
         ignoredStations.deleteAll();
         packets.deleteAll();
         messages.deleteAll();
+    }
+
+    @Test
+    void pathIsScopedToStationLifetime() {
+        var station = stations.save(new Station(null, "N1ABC-7", StationState.MOVING, List.of()));
+        String url = "/api/v1/stations/" + station.getId() + "/digipeater-path";
+        client.put()
+                .uri(url)
+                .bodyValue(Map.of("mode", "CUSTOM", "path", " longlora-55 , wide1-1 "))
+                .exchange()
+                .expectStatus()
+                .isOk();
+        client.get()
+                .uri("/api/v1/stations/" + station.getId())
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.pathOverride.path")
+                .isEqualTo("LONGLORA-55,WIDE1-1");
+        client.put()
+                .uri(url)
+                .bodyValue(Map.of("mode", "CUSTOM", "path", "WIDE1-1,qAR"))
+                .exchange()
+                .expectStatus()
+                .isBadRequest();
+        stations.deleteById(station.getId());
+        var fresh = stations.save(new Station(null, "N1ABC-7", StationState.MOVING, List.of()));
+        client.get()
+                .uri("/api/v1/stations/" + fresh.getId())
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.pathOverride.mode")
+                .isEqualTo("DEFAULT");
     }
 
     @Test

@@ -6,9 +6,9 @@
     <title data-i18n="aprs-welcome-center.907bcd00">APRS Welcome Center</title>
     <link rel="icon" href="/favicon.ico?v=20260918-1" type="image/x-icon">
     <link rel="icon" href="/favicon.svg?v=20260918-1" type="image/svg+xml">
-    <script src="/i18n-catalogs.js?v=20261219-migration"></script>
-    <script src="/i18n-es.js?v=20261219-migration"></script>
-    <script src="/i18n-fr.js?v=20261219-migration"></script>
+    <script src="/i18n-catalogs.js?v=ownership1"></script>
+    <script src="/i18n-es.js?v=ownership1"></script>
+    <script src="/i18n-fr.js?v=ownership1"></script>
     <script src="/i18n.js?v=20261119-i18n2"></script>
     <script src="/theme.js?v=20261119-i18n2"></script>
     <link rel="stylesheet" href="/webjars/leaflet/1.9.4/leaflet.css">
@@ -208,16 +208,21 @@
             <div class="form-grid">
                 <label><span data-i18n="name.dcd1d522">Name</span><input name="name" autocomplete="organization"></label>
                 <label><span data-i18n="callsign.bec25a25">Callsign *</span><input name="callsign" minlength="3" maxlength="9" pattern="[A-Za-z0-9]{3,9}(?:-[A-Za-z0-9]{1,2})?" required autocomplete="off"></label>
-                <input type="hidden" name="symbolCode" value="c"><input type="hidden" name="symbolId" value="/">
-                <fieldset class="full-width"><legend><span data-i18n="aprs-symbol.9daffb61">APRS symbol</span></legend><div data-symbol-picker></div></fieldset>
                 <label><span data-i18n="status.ff498ea0">Status *</span><select name="status" required><option value="OPEN" selected data-i18n="open.ed077f3d">Open</option><option value="CLOSED" data-i18n="closed.c21ead06">Closed</option></select></label>
                 <label class="full-width"><span data-i18n="description.526e0087">Description</span><textarea name="description" rows="3"></textarea></label>
-                <label><span data-i18n="owner-name.0c19629c">Owner name</span><input name="ownerName" autocomplete="name"></label>
-                <label><span data-i18n="owner-callsign.5c136f90">Owner callsign</span><input name="ownerCallsign" maxlength="10"></label>
-                <label><span data-i18n="organization-name.9a807d52">Organization name</span><input name="organizationName" autocomplete="organization"></label>
-                <label><span data-i18n="organization-callsign.4eb3847a">Organization callsign</span><input name="organizationCallsign" maxlength="10"></label>
-                <label><span data-i18n="contact-name.ddec0fc3">Contact name</span><input name="contactName" autocomplete="name"></label>
-                <label><span data-i18n="contact-callsign.7a8c7756">Contact callsign</span><input name="contactCallsign" maxlength="10"></label>
+                <input type="hidden" name="symbolCode" value="c"><input type="hidden" name="symbolId" value="/">
+                <fieldset class="full-width"><legend><span data-i18n="aprs-symbol.9daffb61">APRS symbol</span></legend><div data-symbol-picker></div></fieldset>
+                <fieldset class="full-width">
+                    <legend><span data-i18n="center.ownership">Ownership information</span></legend>
+                    <div class="form-grid">
+                        <label><span data-i18n="owner-name.0c19629c">Owner name</span><input name="ownerName" autocomplete="name"></label>
+                        <label><span data-i18n="owner-callsign.5c136f90">Owner callsign</span><input name="ownerCallsign" maxlength="10"></label>
+                        <label><span data-i18n="organization-name.9a807d52">Organization name</span><input name="organizationName" autocomplete="organization"></label>
+                        <label><span data-i18n="organization-callsign.4eb3847a">Organization callsign</span><input name="organizationCallsign" maxlength="10"></label>
+                        <label><span data-i18n="contact-name.ddec0fc3">Contact name</span><input name="contactName" autocomplete="name"></label>
+                        <label><span data-i18n="contact-callsign.7a8c7756">Contact callsign</span><input name="contactCallsign" maxlength="10"></label>
+                    </div>
+                </fieldset>
                 <fieldset class="full-width">
                     <legend><span data-i18n="communication-methods.e3282a99">Communication methods</span></legend>
                     <label><span data-i18n="use.c36d819e">Use</span><select id="center-communication-mode" name="communicationMode">
@@ -229,6 +234,7 @@
                     <p id="center-communication-message" class="form-message" role="status"></p>
                     <button type="button" id="refresh-center-communications" class="secondary"><span data-i18n="refresh-methods.2ae0db7f">Refresh methods</span></button>
                 </fieldset>
+                <div class="full-width" id="center-path"></div>
                 <fieldset class="full-width location-fields">
                     <legend><span data-i18n="location.15b61974">Location</span></legend>
                     <div class="form-grid">
@@ -343,6 +349,20 @@
             </div>
         </form>
     </dialog>
+    <dialog id="station-path-dialog" aria-labelledby="station-path-title">
+        <form id="station-path-form">
+            <div class="dialog-heading">
+                <h2 id="station-path-title" data-i18n="path.edit">Edit Path</h2>
+                <button type="button" class="icon-button" data-path-close aria-label="Close" data-i18n-aria-label="close.7d9eb7ac">&times;</button>
+            </div>
+            <div id="station-path"></div>
+            <p class="form-message error" role="status" id="station-path-error"></p>
+            <div class="form-actions">
+                <button type="button" class="secondary" data-path-close data-i18n="cancel.19766ed6">Cancel</button>
+                <button type="submit" data-i18n="save.1509f561">Save</button>
+            </div>
+        </form>
+    </dialog>
     <dialog id="station-dialog" class="wide-dialog">
         <div class="dialog-content">
             <div class="dialog-heading">
@@ -358,6 +378,10 @@
             <section class="station-detail-section">
                 <h3><span data-i18n="properties.ae43692b">Properties</span></h3>
                 <div id="station-properties" class="station-properties"></div>
+                <div id="station-routing" hidden>
+                    <span data-i18n="path.title">Digipeater path</span> <strong id="station-path-value"></strong>
+                    <button type="button" class="secondary" id="edit-station-path" data-i18n="path.edit">Edit Path</button>
+                </div>
             </section>
             <section class="station-detail-section">
                 <h3><span data-i18n="welcome-centers.99480c22">Welcome Centers</span></h3>
@@ -421,6 +445,7 @@
                 <label><span data-i18n="to.f4b06ef6">To</span><input id="station-message-to" name="callsignTo" disabled></label>
                 <label><span data-i18n="from.21819769">From</span><select name="callsignFrom" required></select></label>
                 <label class="full-width"><span data-i18n="communication-path.b439ee6f">Communication path</span><select name="packetProcessorId"><option value="" data-i18n="use-last-heard.ec652192">Use last heard</option></select></label>
+                <div class="full-width" id="effective-path" aria-live="polite"></div>
                 <label class="full-width"><span data-i18n="message.2f77668a">Message</span><input name="content" maxlength="64"
                     placeholder="Type a message less than 64 characters" aria-describedby="station-message-character-count" required data-i18n-placeholder="type-a-message-less-than-64-characters.dfe63b6c">
                     <small id="station-message-character-count" class="message-character-count"><span data-i18n="0-characters-entered.263acea5">0 characters entered</span></small></label>
@@ -1226,6 +1251,7 @@
                 <label><span data-i18n="description.526e0087">Description</span><input name="description" maxlength="40" pattern="[ -~]*" title="Up to 40 printable ASCII characters" data-i18n-title="up-to-40-printable-ascii-characters.a64da4c6"></label>
                 <input type="hidden" name="symbolCode" value="c"><input type="hidden" name="symbolTableId" value="/">
                 <fieldset class="full-width"><legend><span data-i18n="aprs-symbol.9daffb61">APRS symbol</span></legend><div data-symbol-picker></div></fieldset>
+                <div class="full-width" id="poi-path"></div>
                 <fieldset class="full-width location-fields">
                     <legend><span data-i18n="location.15b61974">Location</span></legend>
                     <div class="form-grid">
@@ -1265,10 +1291,11 @@
     <script src="/aprs-symbol-picker.js?v=20261119-i18n2"></script>
     <script src="/policy-content.js?v=20261119-text-required"></script>
     <script src="/policy-automation.js?v=20261119-i18n2"></script>
-    <script src="/app.js?v=20261219-migration"></script>
+    <script src="/digipeater-path.js?v=1"></script>
+    <script src="/app.js?v=path1"></script>
     <script src="/migration.js?v=1"></script>
     <script src="/region-import.js?v=20261119-i18n2"></script>
-    <script src="/points-of-interest.js?v=20261119-i18n2"></script>
+    <script src="/points-of-interest.js?v=path1"></script>
     <script src="/center-communications.js?v=20261119-i18n2"></script>
 <script src="/serial-port-picker.js?v=20261119-i18n2"></script><script src="/communications.js?v=20261119-i18n2"></script>
 </body>

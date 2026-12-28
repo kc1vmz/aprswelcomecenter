@@ -202,14 +202,32 @@ public class CommunicationInstanceManager {
             BooleanSupplier permitted,
             Runnable onSent,
             boolean standalone) {
+        return sendWithPath(id, from, to, content, permitted, onSent, standalone, null);
+    }
+
+    public boolean sendWithPath(
+            String id,
+            String from,
+            String to,
+            String content,
+            BooleanSupplier permitted,
+            Runnable onSent,
+            boolean standalone,
+            String frozen) {
         if (id == null) return false;
         try {
             var w = workers.get(UUID.fromString(id));
             UUID owner = routing.senderCenter(from);
-            return w != null
+            if (w == null) return false;
+            String path = frozen != null
+                    ? frozen
+                    : DigiPath.resolve(
+                            to != null && to.startsWith("BLN") ? routing.centerPath(owner) : routing.stationPath(to),
+                            w.config.digiPath());
+            return DigiPath.supported(w.config.type(), path)
                     && (owner == null || AprsCallsign.supportsSource(w.config.type(), from))
                     && w.send(
-                            t -> t.sendMessage(from, to, content),
+                            t -> t.sendMessage(from, to, content, path),
                             () -> permitted.getAsBoolean()
                                     && (standalone ? "CONNECTED".equals(w.health()) : routing.permits(owner, id)),
                             onSent);
@@ -239,16 +257,17 @@ public class CommunicationInstanceManager {
             Consumer<NdjsonSendException> onFailure) {
         var worker = workers.get(UUID.fromString(route));
         UUID owner = routing.senderCenter(from);
-        return worker != null
-                && worker.send(
-                        t -> {
-                            if (status) t.sendStatus(from, content);
-                            else t.sendMessage(from, to, content);
-                        },
-                        () -> routing.permits(owner, route) && permitted.getAsBoolean(),
-                        onSent,
-                        requestId,
-                        onFailure);
+        if (worker == null) return false;
+        String path = DigiPath.resolve(routing.centerPath(owner), worker.config.digiPath());
+        return worker.send(
+                t -> {
+                    if (status) t.sendStatus(from, content, path);
+                    else t.sendMessage(from, to, content, path);
+                },
+                () -> routing.permits(owner, route) && permitted.getAsBoolean(),
+                onSent,
+                requestId,
+                onFailure);
     }
 
     public boolean sendRemoteTracked(
@@ -260,13 +279,14 @@ public class CommunicationInstanceManager {
             Runnable onSent,
             boolean standalone,
             String requestId,
-            Consumer<NdjsonSendException> onFailure) {
+            Consumer<NdjsonSendException> onFailure,
+            String path) {
         if (id == null) return false;
         var worker = workers.get(UUID.fromString(id));
         UUID owner = routing.senderCenter(from);
         return worker != null
                 && worker.send(
-                        t -> t.sendMessage(from, to, content),
+                        t -> t.sendMessage(from, to, content, path),
                         () -> permitted.getAsBoolean() && (standalone || routing.permits(owner, id)),
                         onSent,
                         requestId,
@@ -278,10 +298,12 @@ public class CommunicationInstanceManager {
         try {
             var worker = workers.get(UUID.fromString(id));
             UUID owner = routing.senderCenter(from);
-            return worker != null
+            if (worker == null) return false;
+            String path = DigiPath.resolve(routing.centerPath(owner), worker.config.digiPath());
+            return DigiPath.supported(worker.config.type(), path)
                     && (owner == null || AprsCallsign.supportsSource(worker.config.type(), from))
                     && worker.send(
-                            t -> t.sendStatus(from, content),
+                            t -> t.sendStatus(from, content, path),
                             () -> permitted.getAsBoolean() && routing.permits(owner, id),
                             onSent);
         } catch (IllegalArgumentException invalid) {
@@ -311,10 +333,13 @@ public class CommunicationInstanceManager {
 
     public void sendBulletin(UUID centerId, String from, String to, String content, BooleanSupplier permitted) {
         UUID owner = centerId == null ? routing.senderCenter(from) : centerId;
+        var override = routing.centerPath(owner);
         workers.forEach((id, w) -> {
             if (owner != null && !AprsCallsign.supportsSource(w.config.type(), from)) return;
+            String path = DigiPath.resolve(override, w.config.digiPath());
+            if (!DigiPath.supported(w.config.type(), path)) return;
             w.send(
-                    t -> t.sendMessage(from, to, content),
+                    t -> t.sendMessage(from, to, content, path),
                     () -> permitted.getAsBoolean() && routing.permits(owner, id.toString()),
                     () -> {});
         });
@@ -325,8 +350,10 @@ public class CommunicationInstanceManager {
             if (beacon.getTargetInstanceIds() != null
                     && !beacon.getTargetInstanceIds().contains(id)) return;
             if (!AprsCallsign.supportsSource(w.config.type(), beacon.getCallsignFrom())) return;
+            String path = DigiPath.resolve(beacon.getPathOverride(), w.config.digiPath());
+            if (!DigiPath.supported(w.config.type(), path)) return;
             w.send(
-                    t -> t.sendObject(beacon),
+                    t -> t.sendObject(beacon, path),
                     () -> beacon.isTransmissionPermitted()
                             && routing.permits(beacon.getCommunicationScope(), id.toString(), !beacon.isActive()),
                     () -> {});

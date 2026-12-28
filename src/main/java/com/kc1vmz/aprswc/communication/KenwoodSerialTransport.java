@@ -63,25 +63,41 @@ public final class KenwoodSerialTransport extends PacketLoggingTransport {
 
     @Override
     public void sendStatus(String from, String content) throws IOException {
-        sendPacket(">" + content);
+        sendStatus(from, content, config.digiPath());
+    }
+
+    @Override
+    public void sendStatus(String from, String content, String path) throws IOException {
+        sendPacket(path, ">" + content);
     }
 
     public void sendMessage(String from, String to, String content) throws IOException {
+        sendMessage(from, to, content, config.digiPath());
+    }
+
+    @Override
+    public void sendMessage(String from, String to, String content, String path) throws IOException {
         if (to == null || !to.matches("[A-Za-z0-9-]{1,9}")) throw new IOException("Invalid message destination");
-        sendPacket(String.format(":%-9s:%s", to, content));
+        sendPacket(path, String.format(":%-9s:%s", to, content));
     }
 
     @Override
     public void sendObject(ObjectBeacon beacon) throws IOException {
-        sendPacket(";" + APRSTNC2SerialListenerAccessor.objectData(beacon));
+        sendObject(beacon, config.digiPath());
     }
 
-    private void sendPacket(String information) throws IOException {
+    @Override
+    public void sendObject(ObjectBeacon beacon, String path) throws IOException {
+        sendPacket(path, ";" + APRSTNC2SerialListenerAccessor.objectData(beacon));
+    }
+
+    private void sendPacket(String path, String information) throws IOException {
         session.send(
                 ApplicationToCallConstant.TOCALL_NC2,
                 information,
+                path,
                 () -> recordTransmitted(config.username() + ">" + ApplicationToCallConstant.TOCALL_NC2
-                        + (config.digiPath() == null || config.digiPath().isBlank() ? "" : "," + config.digiPath())
+                        + (path == null || path.isBlank() ? "" : "," + path)
                         + ":" + information));
     }
 

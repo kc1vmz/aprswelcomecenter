@@ -321,22 +321,37 @@ public final class NdjsonTransport extends PacketLoggingTransport {
 
     @Override
     public void sendMessage(String from, String to, String content) throws IOException {
-        send(from, String.format(":%-9s:%s", to, content));
+        sendMessage(from, to, content, config.digiPath());
+    }
+
+    @Override
+    public void sendMessage(String from, String to, String content, String path) throws IOException {
+        send(path, from, String.format(":%-9s:%s", to, content));
     }
 
     @Override
     public void sendStatus(String from, String content) throws IOException {
-        send(from, ">" + content);
+        sendStatus(from, content, config.digiPath());
+    }
+
+    @Override
+    public void sendStatus(String from, String content, String path) throws IOException {
+        send(path, from, ">" + content);
     }
 
     @Override
     public void sendObject(ObjectBeacon beacon) throws IOException {
-        send(beacon.getCallsignFrom(), ";" + APRSTNC2TCPIPListenerAccessor.objectData(beacon));
+        sendObject(beacon, config.digiPath());
     }
 
-    private void send(String from, String information) throws IOException {
+    @Override
+    public void sendObject(ObjectBeacon beacon, String path) throws IOException {
+        send(path, beacon.getCallsignFrom(), ";" + APRSTNC2TCPIPListenerAccessor.objectData(beacon));
+    }
+
+    private void send(String path, String from, String information) throws IOException {
         String packet = from + ">" + ApplicationToCallConstant.TOCALL_NC2
-                + (config.digiPath() == null || config.digiPath().isBlank() ? "" : "," + config.digiPath()) + ":"
+                + (path == null || path.isBlank() ? "" : "," + path) + ":"
                 + information;
         String id = requestId == null ? UUID.randomUUID().toString() : requestId;
         requestId = null;

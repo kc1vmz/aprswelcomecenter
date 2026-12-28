@@ -93,7 +93,8 @@ public class WelcomeCenterLifecycle {
                 welcomeCenterSnapshot.symbolId(),
                 statusMessage,
                 active,
-                welcomeCenterSnapshot.communicationScope());
+                welcomeCenterSnapshot.communicationScope(),
+                welcomeCenterSnapshot.pathOverride());
         objectBeaconQueue.offer(beacon);
     }
 

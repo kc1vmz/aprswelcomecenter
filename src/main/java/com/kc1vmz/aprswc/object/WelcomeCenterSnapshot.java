@@ -18,6 +18,7 @@
 package com.kc1vmz.aprswc.object;
 
 import com.kc1vmz.aprswc.communication.CommunicationScope;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.enumeration.WelcomeCenterStatus;
 import java.util.UUID;
 
@@ -32,7 +33,33 @@ public record WelcomeCenterSnapshot(
         String symbolCode,
         String symbolId,
         WelcomeCenterStatus status,
-        CommunicationScope communicationScope) {
+        CommunicationScope communicationScope,
+        DigiPath pathOverride) {
+    public WelcomeCenterSnapshot(
+            UUID id,
+            String name,
+            String callsign,
+            String ownerCallsign,
+            String longitude,
+            String latitude,
+            String symbolCode,
+            String symbolId,
+            WelcomeCenterStatus status,
+            CommunicationScope communicationScope) {
+        this(
+                id,
+                name,
+                callsign,
+                ownerCallsign,
+                longitude,
+                latitude,
+                symbolCode,
+                symbolId,
+                status,
+                communicationScope,
+                DigiPath.DEFAULT);
+    }
+
     public static WelcomeCenterSnapshot of(WelcomeCenter center) {
         return new WelcomeCenterSnapshot(
                 center.getId(),
@@ -44,6 +71,7 @@ public record WelcomeCenterSnapshot(
                 center.getSymbolCode(),
                 center.getSymbolId(),
                 center.getStatus(),
-                CommunicationScope.of(center));
+                CommunicationScope.of(center),
+                center.getPathOverride());
     }
 }

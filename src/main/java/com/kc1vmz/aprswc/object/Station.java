@@ -18,14 +18,29 @@
 package com.kc1vmz.aprswc.object;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.enumeration.StationState;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
+import java.util.Objects;
 
 @Entity
 @Table(name = "stations", uniqueConstraints = @UniqueConstraint(name = "uk_station_callsign", columnNames = "callsign"))
 public class Station {
+    @Embedded
+    private DigiPath pathOverride = DigiPath.DEFAULT;
+
+    public DigiPath getPathOverride() {
+        return pathOverride;
+    }
+
+    public void setPathOverride(DigiPath pathOverride) {
+        this.pathOverride = Objects.requireNonNullElse(pathOverride, DigiPath.DEFAULT);
+    }
+
     @Id
     private UUID id;
 
@@ -44,6 +59,12 @@ public class Station {
     protected Station() {}
 
     public Station(UUID id, String callsign, StationState state, List<StationPosition> positions) {
+        this(id, callsign, state, positions, DigiPath.DEFAULT);
+    }
+
+    public Station(
+            UUID id, String callsign, StationState state, List<StationPosition> positions, DigiPath pathOverride) {
+        setPathOverride(pathOverride);
         this.id = id;
         this.callsign = callsign;
         this.state = state;
@@ -52,31 +73,31 @@ public class Station {
 
     @JsonIgnore
     @Column(nullable = false, updatable = false)
-    private java.time.LocalDateTime lastActivityTime;
+    private LocalDateTime lastActivityTime;
 
-    public java.time.LocalDateTime getLastActivityTime() {
+    public LocalDateTime getLastActivityTime() {
         return lastActivityTime;
     }
 
-    public void setLastActivityTime(java.time.LocalDateTime value) {
+    public void setLastActivityTime(LocalDateTime value) {
         lastActivityTime = value;
     }
 
     @Transient
-    private java.time.Instant lastHeard;
+    private Instant lastHeard;
 
-    public java.time.Instant getLastHeard() {
+    public Instant getLastHeard() {
         return lastHeard;
     }
 
-    public void setLastHeard(java.time.Instant value) {
+    public void setLastHeard(Instant value) {
         lastHeard = value;
     }
 
     @PrePersist
     void assignId() {
         if (id == null) id = UUID.randomUUID();
-        if (lastActivityTime == null) lastActivityTime = java.time.LocalDateTime.now();
+        if (lastActivityTime == null) lastActivityTime = LocalDateTime.now();
     }
 
     public void addPosition(StationPosition p) {

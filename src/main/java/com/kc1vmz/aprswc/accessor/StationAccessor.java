@@ -17,6 +17,7 @@
  */
 package com.kc1vmz.aprswc.accessor;
 
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.database.StationMessageRepository;
 import com.kc1vmz.aprswc.database.StationPacketRepository;
 import com.kc1vmz.aprswc.database.StationPositionRepository;
@@ -123,6 +124,22 @@ public class StationAccessor {
                     return stations.save(value);
                 })
                 .subscribeOn(Schedulers.boundedElastic()));
+    }
+
+    public Mono<Station> updatePath(UUID id, DigiPath path) {
+        return Mono.fromCallable(() -> transactionTemplate.execute(tx -> {
+                    var station = stations.findForRetention(id)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                    station.setPathOverride(path);
+                    return stations.saveAndFlush(station);
+                }))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    public Flux<String> heardRoutes(UUID id) {
+        return findById(id)
+                .flatMapMany(station -> Flux.fromIterable(packets.findHeardRoutes(station.getCallsign())))
+                .map(route -> route.getPacketProcessorId());
     }
 
     public Mono<Void> delete(UUID id) {

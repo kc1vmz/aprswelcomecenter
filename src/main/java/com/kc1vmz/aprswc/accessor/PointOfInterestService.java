@@ -19,6 +19,7 @@ package com.kc1vmz.aprswc.accessor;
 
 import com.kc1vmz.aprswc.communication.AprsCallsign;
 import com.kc1vmz.aprswc.communication.CommunicationScope;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.constants.AprsSymbols;
 import com.kc1vmz.aprswc.database.*;
 import com.kc1vmz.aprswc.exceptions.ApiFailure;
@@ -42,7 +43,29 @@ public class PointOfInterestService {
             String longitude,
             String symbolCode,
             String symbolTableId,
-            boolean temporarilyUnavailable) {}
+            boolean temporarilyUnavailable,
+            DigiPath pathOverride) {
+        public Edit(
+                Long version,
+                String name,
+                String description,
+                String latitude,
+                String longitude,
+                String symbolCode,
+                String symbolTableId,
+                boolean temporarilyUnavailable) {
+            this(
+                    version,
+                    name,
+                    description,
+                    latitude,
+                    longitude,
+                    symbolCode,
+                    symbolTableId,
+                    temporarilyUnavailable,
+                    DigiPath.DEFAULT);
+        }
+    }
 
     public record View(
             UUID id,
@@ -56,7 +79,8 @@ public class PointOfInterestService {
             String symbolTableId,
             boolean temporarilyUnavailable,
             String status,
-            List<String> downReasons) {}
+            List<String> downReasons,
+            DigiPath pathOverride) {}
 
     public record Snapshot(
             UUID id,
@@ -69,7 +93,35 @@ public class PointOfInterestService {
             String symbolTableId,
             String callsignFrom,
             boolean up,
-            CommunicationScope communicationScope) {
+            CommunicationScope communicationScope,
+            DigiPath pathOverride) {
+        public Snapshot(
+                UUID id,
+                long generation,
+                String name,
+                String description,
+                String latitude,
+                String longitude,
+                String symbolCode,
+                String symbolTableId,
+                String callsignFrom,
+                boolean up,
+                CommunicationScope communicationScope) {
+            this(
+                    id,
+                    generation,
+                    name,
+                    description,
+                    latitude,
+                    longitude,
+                    symbolCode,
+                    symbolTableId,
+                    callsignFrom,
+                    up,
+                    communicationScope,
+                    DigiPath.DEFAULT);
+        }
+
         public ObjectBeacon beacon(boolean active) {
             var beacon = new ObjectBeacon(
                     name,
@@ -80,7 +132,8 @@ public class PointOfInterestService {
                     symbolTableId,
                     description,
                     active,
-                    communicationScope);
+                    communicationScope,
+                    pathOverride);
             return beacon;
         }
     }
@@ -170,7 +223,8 @@ public class PointOfInterestService {
                 p.getSymbolTableId(),
                 p.isTemporarilyUnavailable(),
                 reasons.isEmpty() ? "UP" : "DOWN",
-                reasons);
+                reasons,
+                p.getPathOverride());
     }
 
     public Snapshot snapshot(PointOfInterest p) {
@@ -185,7 +239,8 @@ public class PointOfInterestService {
                 p.getSymbolTableId(),
                 p.getWelcomeCenter().getCallsign().toUpperCase(Locale.ROOT),
                 p.getWelcomeCenter().isOpen() && !p.isTemporarilyUnavailable(),
-                CommunicationScope.of(p.getWelcomeCenter()));
+                CommunicationScope.of(p.getWelcomeCenter()),
+                p.getPathOverride());
     }
 
     @Transactional
@@ -197,7 +252,7 @@ public class PointOfInterestService {
         lockNames();
         var center = center(centerId);
         validateSender(center.getCallsign());
-        var p = id == null ? new PointOfInterest() : owned(centerId, id);
+        var p = id == null ? new PointOfInterest(edit.pathOverride()) : owned(centerId, id);
         if (id != null && (edit.version() == null || edit.version() != p.getVersion()))
             throw new ApiFailure(
                     HttpStatus.CONFLICT,
@@ -243,6 +298,7 @@ public class PointOfInterestService {
         p.setSymbolCode(edit.symbolCode());
         p.setSymbolTableId(edit.symbolTableId());
         p.setTemporarilyUnavailable(edit.temporarilyUnavailable());
+        p.setPathOverride(edit.pathOverride());
         p.setBeaconGeneration(p.getBeaconGeneration() + 1);
         p = pois.saveAndFlush(p);
         if (notify) events.publishEvent(new Changed(previous, snapshot(p)));

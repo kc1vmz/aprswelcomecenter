@@ -1,6 +1,15 @@
 // English is the source catalog. xxEnglish exposes missing UI bindings.
 (() => {
     const en = {
+    "center.ownership": "Ownership information",
+    "path.title": "Digipeater path",
+    "path.edit": "Edit Path",
+    "path.DEFAULT": "Default",
+    "path.DIRECT": "Direct",
+    "path.CUSTOM": "Custom",
+    "path.unavailable": "No eligible last-heard route",
+    "path.unsupported": "This radio cannot encode this path.",
+    "api.INVALID_DIGI_PATH": "Enter up to eight comma-separated hops without empty hops, used markers or APRS-IS routing codes.",
     "migration.export": "Export",
     "migration.group": "Configuration Migration",
     "migration.select": "Import Welcome Center",

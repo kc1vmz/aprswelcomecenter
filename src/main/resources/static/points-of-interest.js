@@ -64,6 +64,7 @@
         editing = p;
         const form = $("#poi-form");
         form.reset();
+        globalThis.digiPaths?.load("poi", p?.pathOverride);
         for (const key of ["name", "description", "latitude", "longitude", "symbolCode", "symbolTableId"])
             form.elements[key].value = p?.[key] ?? ({ symbolCode: "c", symbolTableId: "/" }[key] || "");
         aprsSymbolPicker.load(form, "symbolTableId");
@@ -124,7 +125,7 @@
         submit.disabled = true;
         message.textContent = (globalThis.aprswcI18n?.mark("saving.dc85af8f") ?? "Saving...");
         let conflict = false;
-        const body = { version: editing?.version, temporarilyUnavailable: form.elements.temporarilyUnavailable.checked };
+        const body = { pathOverride: globalThis.digiPaths?.value("poi"), version: editing?.version, temporarilyUnavailable: form.elements.temporarilyUnavailable.checked };
         for (const key of ["name", "description", "latitude", "longitude", "symbolCode", "symbolTableId"])
             body[key] = form.elements[key].value;
         try {

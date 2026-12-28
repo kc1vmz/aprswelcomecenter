@@ -18,6 +18,7 @@
 package com.kc1vmz.aprswc.controller;
 
 import com.kc1vmz.aprswc.accessor.StationAccessor;
+import com.kc1vmz.aprswc.communication.DigiPath;
 import com.kc1vmz.aprswc.object.IgnoreStation;
 import com.kc1vmz.aprswc.object.Station;
 import com.kc1vmz.aprswc.object.StationPosition;
@@ -56,6 +57,16 @@ public class StationController {
     @PutMapping("/{id}")
     public Mono<Station> replace(@PathVariable UUID id, @Valid @RequestBody Station value) {
         return accessor.replace(id, value);
+    }
+
+    @PutMapping("/{id}/digipeater-path")
+    public Mono<Station> updatePath(@PathVariable UUID id, @RequestBody DigiPath path) {
+        return accessor.updatePath(id, path);
+    }
+
+    @GetMapping("/{id}/heard-routes")
+    public Flux<String> heardRoutes(@PathVariable UUID id) {
+        return accessor.heardRoutes(id);
     }
 
     @DeleteMapping("/{id}")

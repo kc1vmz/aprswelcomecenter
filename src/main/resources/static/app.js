@@ -477,6 +477,7 @@ async function openStationDialog(stationId) {
     properties.innerHTML = "";
     stationWelcomeCenters.innerHTML = "";
     activeStationId = stationId;
+    digiPaths.station(null);
     activeStationCallsign = null;
     document.querySelector("#ignore-station").disabled = true;
     document.querySelector("#delete-station").disabled = true;
@@ -499,7 +500,9 @@ async function openStationDialog(stationId) {
         ]);
         properties.innerHTML = `
             <div><span>${(globalThis.aprswcI18n?.mark("callsign.830a83cd") ?? `Callsign`)}</span><strong>${escapeHtml(station.callsign)}</strong></div>`;
+        if (activeStationId !== stationId) return;
         activeStationCallsign = station.callsign;
+        digiPaths.station(station);
         document.querySelector("#ignore-station").disabled = false;
         document.querySelector("#delete-station").disabled = false;
         document.querySelector("#view-station-messages").disabled = false;
@@ -710,6 +713,7 @@ function updateStationSenderPaths() {
         const config = entry.configuration;
         select.add(new Option(`${config.label} - ${config.type}`, config.id));
     }
+    globalThis.digiPaths?.preview(select, eligible);
     form.querySelector('button[type="submit"]').disabled = !center || !eligible.length;
     const status = document.querySelector("#send-station-message-message");
     status.textContent = !stationSenderCenters.length
@@ -1413,6 +1417,7 @@ async function saveCenter(event) {
         center[key] = value.trim() || null;
     });
     Object.assign(center, centerCommunications.value());
+    center.pathOverride = digiPaths.value("center");
 
     submitButton.disabled = true;
     message.className = "form-message";
@@ -1482,6 +1487,7 @@ function openEditDialog(id) {
 
 function openDialog() {
     centerMigration.reset(editingCenterId);
+    digiPaths.load("center", welcomeCenters.get(editingCenterId)?.pathOverride);
     aprsSymbolPicker.load(document.querySelector("#center-form"), "symbolId");
     document.querySelector("#form-message").textContent = "";
     document.querySelector("#center-dialog").showModal();

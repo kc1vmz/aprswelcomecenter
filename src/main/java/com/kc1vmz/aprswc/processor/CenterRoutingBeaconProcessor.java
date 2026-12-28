@@ -65,7 +65,8 @@ public class CenterRoutingBeaconProcessor {
                         center.getSymbolId(),
                         "Welcome Center - " + Objects.toString(center.getName(), ""),
                         true,
-                        CommunicationScope.of(center));
+                        CommunicationScope.of(center),
+                        center.getPathOverride());
                 beacon.setTargetInstanceIds(targets);
                 beacon.setTransmissionPermitted(() -> centers.findById(centerId)
                         .filter(WelcomeCenter::isOpen)
