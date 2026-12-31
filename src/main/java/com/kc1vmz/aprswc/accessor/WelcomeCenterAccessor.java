@@ -36,6 +36,7 @@ import com.kc1vmz.aprswc.object.WelcomeCenterSnapshot;
 import com.kc1vmz.aprswc.object.WelcomeCenterStatusChange;
 import com.kc1vmz.aprswc.object.WelcomeRegion;
 import com.kc1vmz.aprswc.processor.ObjectBeaconQueue;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import com.kc1vmz.aprswc.utils.GeoFenceUtils;
 import com.kc1vmz.aprswc.utils.PolygonGeometry;
 import java.util.ArrayList;
@@ -146,6 +147,8 @@ public class WelcomeCenterAccessor {
         routing.validate(value);
         value.setRoutingVersion(0);
         WelcomeCenter saved = centers.saveAndFlush(value);
+        if (saved.isStatisticsEnabled())
+            events.publishEvent(new StatisticsRecorder.Center(saved.getId(), false, true, false, saved.isOpen()));
         if (saved.isOpen()) events.publishEvent(new WelcomeCenterChanged(null, WelcomeCenterSnapshot.of(saved)));
         return saved;
     }
@@ -184,6 +187,8 @@ public class WelcomeCenterAccessor {
                     PointOfInterestService.validateSender(value.getCallsign());
                     String callsign = AprsCallsign.normalize(value.getCallsign());
                     routing.update(existing, value);
+                    boolean collecting = existing.isStatisticsEnabled();
+                    existing.setStatisticsEnabled(value.isStatisticsEnabled());
                     existing.setStatus(value.getStatus());
                     existing.setName(value.getName());
                     existing.setDescription(value.getDescription());
@@ -210,6 +215,12 @@ public class WelcomeCenterAccessor {
                     if (previous.status() != saved.getStatus()
                             || !previous.callsign().equalsIgnoreCase(saved.getCallsign()))
                         pois.afterCenterChange(saved, previousPois);
+                    events.publishEvent(new StatisticsRecorder.Center(
+                            saved.getId(),
+                            collecting,
+                            saved.isStatisticsEnabled(),
+                            previous.status() == WelcomeCenterStatus.OPEN,
+                            saved.isOpen()));
                     events.publishEvent(new WelcomeCenterChanged(previous, WelcomeCenterSnapshot.of(saved)));
                     return saved;
                 }))
@@ -230,11 +241,18 @@ public class WelcomeCenterAccessor {
                     if (existing.getStatus() == change.status()) return existing;
                     var previous = WelcomeCenterSnapshot.of(existing);
                     var previousPois = pois.beforeCenterChange(existing);
+                    boolean collecting = existing.isStatisticsEnabled();
                     existing.setStatus(change.status());
                     WelcomeCenter saved = centers.saveAndFlush(existing);
                     if (previous.status() != saved.getStatus()
                             || !previous.callsign().equalsIgnoreCase(saved.getCallsign()))
                         pois.afterCenterChange(saved, previousPois);
+                    events.publishEvent(new StatisticsRecorder.Center(
+                            saved.getId(),
+                            collecting,
+                            saved.isStatisticsEnabled(),
+                            previous.status() == WelcomeCenterStatus.OPEN,
+                            saved.isOpen()));
                     events.publishEvent(new WelcomeCenterChanged(previous, WelcomeCenterSnapshot.of(saved)));
                     return saved;
                 }))

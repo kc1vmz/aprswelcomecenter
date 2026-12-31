@@ -111,6 +111,8 @@ public class CommunicationEventProcessor {
                     content.resolve(policy),
                     null,
                     MessageType.MESSAGE);
+            stationMessage.setStatisticsOrigin(
+                    event.isPrivatePacket() ? "PRIVATE" : event.getType().name());
             stationMessage.setOriginPolicy(policy.getId(), policy.getVersion());
             stationMessage.setPacketProcessorId(event.getPacketProcessorId());
             stationMessage.setRequiresOpenCenter(true);

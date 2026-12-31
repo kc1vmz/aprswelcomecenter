@@ -23,7 +23,6 @@ import com.kc1vmz.aprswc.exceptions.ApiFailure;
 import com.kc1vmz.aprswc.object.CommunicationPolicy;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 public final class PolicyTransmission {
     private PolicyTransmission() {}
@@ -76,9 +75,5 @@ public final class PolicyTransmission {
                     "MESSAGE_LENGTH",
                     "Message must contain 1-" + max + " printable ASCII characters without reserved APRS characters",
                     max);
-    }
-
-    private static ResponseStatusException invalid(String text) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, text);
     }
 }

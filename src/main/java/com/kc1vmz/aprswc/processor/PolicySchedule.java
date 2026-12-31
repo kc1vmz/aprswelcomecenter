@@ -29,7 +29,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 public final class PolicySchedule {
     private PolicySchedule() {}
@@ -149,9 +148,5 @@ public final class PolicySchedule {
             }
         }
         throw new IllegalStateException("Unable to calculate next occurrence");
-    }
-
-    private static ResponseStatusException invalid(String text) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, text);
     }
 }

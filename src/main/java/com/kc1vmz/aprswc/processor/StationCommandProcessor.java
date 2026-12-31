@@ -179,6 +179,7 @@ public class StationCommandProcessor {
     }
 
     private void queueReply(StationCommand command, StationMessage message) {
+        message.setStatisticsOrigin(command.getCommand().contains("!x!") ? "PRIVATE" : "COMMAND");
         message.setPacketProcessorId(command.getPacketProcessorId());
         message.setRequiresOpenCenter(true);
         stationMessageQueue.offer(message);
@@ -482,7 +483,7 @@ public class StationCommandProcessor {
         return recognizedCommand(content) != null;
     }
 
-    private String recognizedCommand(String content) {
+    String recognizedCommand(String content) {
         String command = null;
         boolean found = false;
 

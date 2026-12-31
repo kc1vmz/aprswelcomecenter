@@ -24,6 +24,13 @@ import java.util.UUID;
 @Entity
 @Table(name = "communication_events")
 public class CommunicationEvent {
+    @Transient
+    private boolean privatePacket;
+
+    public boolean isPrivatePacket() {
+        return privatePacket;
+    }
+
     @Id
     private UUID id;
 
@@ -49,6 +56,18 @@ public class CommunicationEvent {
             UUID context,
             String callsign,
             String packetProcessorId) {
+        this(id, welcomeCenter, type, context, callsign, packetProcessorId, false);
+    }
+
+    public CommunicationEvent(
+            UUID id,
+            WelcomeCenter welcomeCenter,
+            CommunicationEventType type,
+            UUID context,
+            String callsign,
+            String packetProcessorId,
+            boolean privatePacket) {
+        this.privatePacket = privatePacket;
         this.id = id;
         this.welcomeCenter = welcomeCenter;
         this.type = type;

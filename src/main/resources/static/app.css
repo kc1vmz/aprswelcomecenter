@@ -969,3 +969,16 @@ legend {
 #policy-automation-fields > label { min-width: 0; }
 #policy-automation-fields input,
 #policy-automation-fields select { min-width: 0; width: 100%; }
+
+#statistics-dialog { width: min(1140px, calc(100vw - 2rem)); }
+.stats-controls { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; margin:.8rem 0; }
+.stats-controls label { flex: 1 1 9rem; }
+.stats-controls label[hidden] { display:none; }
+#stats-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.5rem; }
+#stats-summary div { padding:.65rem; border:1px solid var(--line); border-radius:.45rem; }
+#stats-summary strong { display:block; font-size:1.35rem; }
+#stats-results td { white-space:nowrap; }
+#stats-results th button { white-space:nowrap; padding:.3rem; font-size:inherit; }
+#stats-results th { position:sticky; top:0; background:var(--panel); }
+#statistics-dialog .form-actions, #center-form .form-actions { flex-wrap:wrap; }
+#stats-results meter { display:block; width:6rem; }

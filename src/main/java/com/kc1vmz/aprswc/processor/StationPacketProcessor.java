@@ -42,19 +42,19 @@ import com.kc1vmz.aprswc.object.StationPacket;
 import com.kc1vmz.aprswc.object.StationPosition;
 import com.kc1vmz.aprswc.object.WelcomeCenter;
 import com.kc1vmz.aprswc.object.WelcomeCenterWeatherReport;
-import com.kc1vmz.aprswc.object.WelcomeRegion;
 import com.kc1vmz.aprswc.parser.LocationPacketParser;
 import com.kc1vmz.aprswc.parser.MicEPacketParser;
 import com.kc1vmz.aprswc.parser.PacketParser;
 import com.kc1vmz.aprswc.parser.WeatherPacketParser;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import com.kc1vmz.aprswc.utils.GeoFenceUtils;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +64,7 @@ import org.springframework.stereotype.Component;
 public class StationPacketProcessor {
     private static final Logger objectLog = LoggerFactory.getLogger("ProcessorObjectLog");
 
+    private final StatisticsRecorder statistics;
     private final PolicyAutomationProcessor automation;
     private final MessageDeliveryService deliveries;
     private final IncomingCommandService incomingCommands;
@@ -71,6 +72,7 @@ public class StationPacketProcessor {
     public StationPacketProcessor(PolicyAutomationProcessor automation) {
         this(
                 automation,
+                null,
                 null,
                 null,
                 null,
@@ -111,7 +113,9 @@ public class StationPacketProcessor {
             StationMessageQueue stationMessageQueue,
             WelcomeCenterWeatherReportAccessor welcomeCenterWeatherReportAccessor,
             MessageDeliveryService deliveries,
-            IncomingCommandService incomingCommands) {
+            IncomingCommandService incomingCommands,
+            StatisticsRecorder statistics) {
+        this.statistics = statistics;
         this.incomingCommands = incomingCommands;
         this.deliveries = deliveries;
         this.automation = automation;
@@ -243,7 +247,8 @@ public class StationPacketProcessor {
         }
     }
 
-    private void processStationPosition(Station station, StationPosition stationPosition, String packetProcessorId) {
+    private void processStationPosition(
+            Station station, StationPosition stationPosition, String packetProcessorId, boolean privatePacket) {
         if ((station == null) || (stationPosition == null)) {
             return;
         }
@@ -256,11 +261,55 @@ public class StationPacketProcessor {
 
         List<WelcomeCenter> allWelcomeCenters =
                 welcomeCenterAccessor.findAll().collectList().block();
-        List<WelcomeCenter> welcomeCenters = determineWelcomeCentersEntering(station, lastPositions, allWelcomeCenters);
-        List<WelcomeCenter> previousWelcomeCenters =
-                determineWelcomeCentersExiting(station, lastPositions, allWelcomeCenters);
+        if (allWelcomeCenters != null)
+            for (var center : allWelcomeCenters)
+                crossings(center, station, lastPositions, packetProcessorId, privatePacket);
+    }
 
-        triggerEvents(station, welcomeCenters, previousWelcomeCenters, packetProcessorId);
+    static int crossing(List<StationPosition> positions, Predicate<StationPosition> inside) {
+        if (positions.size() < 4) return 0;
+        boolean current = inside.test(positions.getFirst());
+        if (inside.test(positions.get(1)) != current
+                || inside.test(positions.get(2)) != current
+                || inside.test(positions.get(3)) == current) return 0;
+        return current ? 1 : -1;
+    }
+
+    void crossings(
+            WelcomeCenter center,
+            Station station,
+            List<StationPosition> positions,
+            String route,
+            boolean privatePacket) {
+        if (!center.isOpen() || !CommunicationScope.of(center).allows(route)) return;
+        Predicate<StationPosition> inside = p -> geoFenceUtils.isInWelcomeCenter(center, p);
+        int transition = crossing(positions, inside);
+        if (center.isStatisticsEnabled() && !privatePacket) {
+            var call = station.getCallsign();
+            if (inside.test(positions.getFirst()))
+                statistics.station(center.getId(), "STATION_FIRST_HEARD", call, route, null, null);
+            if (transition != 0)
+                statistics.station(
+                        center.getId(),
+                        transition > 0 ? "WELCOME_CENTER_ENTERED" : "WELCOME_CENTER_EXITED",
+                        call,
+                        route,
+                        null,
+                        null);
+            for (var region : center.getRegions()) {
+                int change = crossing(positions, p -> geoFenceUtils.isInGeoFenceRegion(region, p));
+                if (change != 0)
+                    statistics.station(
+                            center.getId(), change > 0 ? "REGION_ENTERED" : "REGION_EXITED", call, route, region, null);
+            }
+        }
+        if (transition != 0)
+            triggerEvents(
+                    center,
+                    station,
+                    transition > 0 ? CommunicationEventType.ENTER_REGION : CommunicationEventType.EXIT_REGION,
+                    route,
+                    privatePacket);
     }
 
     private void processLocationPacket(
@@ -279,65 +328,25 @@ public class StationPacketProcessor {
                     weatherReport.getLatitude(),
                     weatherReport.getReportTime());
         }
-        processStationPosition(station, stationPosition, packet.getPacketProcessorId());
+        processStationPosition(
+                station,
+                stationPosition,
+                packet.getPacketProcessorId(),
+                packet.getCommand() != null && packet.getCommand().contains("!x!"));
         if (stationPosition != null) automation.positionCommentHeard(packet, station);
-    }
-
-    private void triggerEvents(
-            Station station,
-            List<WelcomeCenter> currentWelcomeCenters,
-            List<WelcomeCenter> previousWelcomeCenters,
-            String packetProcessorId) {
-        // this is the magic - determine what events to trigger based on what the station is doing
-        List<WelcomeCenter> welcomeCentersEntered = new ArrayList<>();
-        List<WelcomeCenter> welcomeCentersLeft = new ArrayList<>();
-
-        // determine what was entered and what was left
-
-        // remove from welcome centers left
-        for (WelcomeCenter previousWelcomeCenter : previousWelcomeCenters) {
-            boolean found = false;
-            for (WelcomeCenter currentWelcomeCenter : currentWelcomeCenters) {
-                if (previousWelcomeCenter.getId().equals(currentWelcomeCenter.getId())) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                welcomeCentersLeft.add(previousWelcomeCenter);
-            }
-        }
-        // add to welcome centers entered
-        for (WelcomeCenter currentWelcomeCenter : currentWelcomeCenters) {
-            boolean found = false;
-            for (WelcomeCenter previousWelcomeCenter : previousWelcomeCenters) {
-                if (previousWelcomeCenter.getId().equals(currentWelcomeCenter.getId())) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                welcomeCentersEntered.add(currentWelcomeCenter);
-            }
-        }
-
-        if (!welcomeCentersLeft.isEmpty()) {
-            for (WelcomeCenter welcomeCenter : welcomeCentersLeft) {
-                // trigger events for each welcome center left
-                triggerExitEvents(welcomeCenter, station, packetProcessorId);
-            }
-        }
-
-        if (!welcomeCentersEntered.isEmpty()) {
-            for (WelcomeCenter welcomeCenter : welcomeCentersEntered) {
-                // trigger events for each welcome center entered
-                triggerEnterEvents(welcomeCenter, station, packetProcessorId);
-            }
-        }
     }
 
     void triggerEvents(
             WelcomeCenter welcomeCenter, Station station, CommunicationEventType eventType, String packetProcessorId) {
+        triggerEvents(welcomeCenter, station, eventType, packetProcessorId, false);
+    }
+
+    private void triggerEvents(
+            WelcomeCenter welcomeCenter,
+            Station station,
+            CommunicationEventType eventType,
+            String packetProcessorId,
+            boolean privatePacket) {
         if (!welcomeCenter.isOpen() || !CommunicationScope.of(welcomeCenter).allows(packetProcessorId)) {
             return;
         }
@@ -359,7 +368,8 @@ public class StationPacketProcessor {
                             eventType,
                             policy.getId(),
                             station.getCallsign(),
-                            packetProcessorId);
+                            packetProcessorId,
+                            privatePacket);
                     communicationEventQueue.offer(communicationEvent);
                 }
             }
@@ -374,77 +384,6 @@ public class StationPacketProcessor {
 
     void triggerExitEvents(WelcomeCenter welcomeCenter, Station station, String packetProcessorId) {
         triggerEvents(welcomeCenter, station, CommunicationEventType.EXIT_REGION, packetProcessorId);
-    }
-
-    private List<WelcomeCenter> determineWelcomeCentersEntering(
-            Station station, List<StationPosition> stationPositions, List<WelcomeCenter> welcomeCenters) {
-        List<WelcomeCenter> ret = new ArrayList<>();
-        if ((welcomeCenters == null) || (stationPositions == null)) {
-            return ret;
-        }
-        if (stationPositions.size() < 4) {
-            // need three in plus one not
-            return ret;
-        }
-        for (WelcomeCenter welcomeCenter : welcomeCenters) {
-            // for each welcome center, determine if position is in one of its regions
-            List<WelcomeRegion> regions = welcomeCenter.getRegions();
-            if (regions == null) {
-                continue;
-            }
-            for (WelcomeRegion region : regions) {
-                StationPosition position3 = stationPositions.get(3);
-                StationPosition position2 = stationPositions.get(2);
-                StationPosition position1 = stationPositions.get(1);
-                StationPosition position0 = stationPositions.get(0);
-
-                if ((geoFenceUtils.isInGeoFenceRegion(region, position0))
-                        && (geoFenceUtils.isInGeoFenceRegion(region, position1))
-                        && (geoFenceUtils.isInGeoFenceRegion(region, position2))
-                        && (!geoFenceUtils.isInGeoFenceRegion(region, position3))) {
-                    ret.add(welcomeCenter);
-                    break;
-                }
-            }
-        }
-        return ret;
-    }
-
-    private List<WelcomeCenter> determineWelcomeCentersExiting(
-            Station station, List<StationPosition> stationPositions, List<WelcomeCenter> welcomeCenters) {
-        List<WelcomeCenter> ret = new ArrayList<>();
-        if ((welcomeCenters == null) || (stationPositions == null)) {
-            return ret;
-        }
-        if (stationPositions.size() < 4) {
-            // need 4 points at least
-            return ret;
-        }
-
-        for (WelcomeCenter welcomeCenter : welcomeCenters) {
-            // for each welcome center, determine if position is in one of its regions
-            List<WelcomeRegion> regions = welcomeCenter.getRegions();
-            if (regions == null) {
-                continue;
-            }
-            for (WelcomeRegion region : regions) {
-                StationPosition position0 = stationPositions.get(0);
-                StationPosition position1 = stationPositions.get(1);
-                StationPosition position2 = stationPositions.get(2);
-                StationPosition position3 = stationPositions.get(3);
-
-                // last 3 positions out, 4 still in
-                if ((!geoFenceUtils.isInGeoFenceRegion(region, position0))
-                        && (!geoFenceUtils.isInGeoFenceRegion(region, position1))
-                        && (!geoFenceUtils.isInGeoFenceRegion(region, position2))
-                        && (geoFenceUtils.isInGeoFenceRegion(region, position3))) {
-                    // elvis has left the building
-                    ret.add(welcomeCenter);
-                    break;
-                }
-            }
-        }
-        return ret;
     }
 
     private void savePacket(StationPacket packet) {
@@ -478,7 +417,11 @@ public class StationPacketProcessor {
 
     void processMicEPacket(StationPacket packet, Station station) {
         StationPosition stationPosition = micEPacketParser.parseMicEPacket(packet, station);
-        processStationPosition(station, stationPosition, packet.getPacketProcessorId());
+        processStationPosition(
+                station,
+                stationPosition,
+                packet.getPacketProcessorId(),
+                packet.getCommand() != null && packet.getCommand().contains("!x!"));
     }
 
     private void processMessagePacket(StationPacket packet, Station station) {
@@ -496,9 +439,27 @@ public class StationPacketProcessor {
             // Unmatched protocol response; do not interpret as an application command.
             return;
         }
-        if (isWelcomeCenterCommand(packet)) {
-            boolean first = incomingCommands == null
-                    || incomingCommands.claim(center.getId(), packet.getCallsign(), packet.getCommand());
+        boolean recognized = isWelcomeCenterCommand(packet);
+        boolean first = !recognized
+                || incomingCommands == null
+                || incomingCommands.claim(center.getId(), packet.getCallsign(), packet.getCommand());
+        if (first
+                && center.isStatisticsEnabled()
+                && packet.getCommand() != null
+                && !packet.getCommand().contains("!x!")
+                && !isIgnoreStation(packet.getCallsign())) {
+            statistics.received(
+                    center.getId(), packet.getCommand(), packet.getCallsign(), packet.getPacketProcessorId());
+            if (recognized)
+                statistics.station(
+                        center.getId(),
+                        "COMMAND_RECEIVED",
+                        packet.getCallsign(),
+                        packet.getPacketProcessorId(),
+                        null,
+                        stationCommandProcessor.recognizedCommand(packet.getCommand()));
+        }
+        if (recognized) {
             ackPacket(packet, center);
             if (first) processWelcomeCenterCommand(packet);
         } else {

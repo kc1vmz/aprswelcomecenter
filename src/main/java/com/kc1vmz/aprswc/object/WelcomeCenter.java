@@ -33,6 +33,17 @@ import org.hibernate.type.SqlTypes;
         name = "welcome_centers",
         uniqueConstraints = @UniqueConstraint(name = "uk_welcome_center_callsign", columnNames = "callsign"))
 public class WelcomeCenter {
+    @Column(nullable = false)
+    private boolean statisticsEnabled;
+
+    public boolean isStatisticsEnabled() {
+        return statisticsEnabled;
+    }
+
+    public void setStatisticsEnabled(boolean value) {
+        statisticsEnabled = value;
+    }
+
     @Embedded
     private DigiPath pathOverride = DigiPath.DEFAULT;
 
@@ -191,6 +202,45 @@ public class WelcomeCenter {
             String symbolId,
             List<WelcomeRegion> regions,
             DigiPath pathOverride) {
+        this(
+                id,
+                name,
+                description,
+                callsign,
+                ownerName,
+                ownerCallsign,
+                organizationName,
+                organizationCallsign,
+                contactName,
+                contactCallsign,
+                longitude,
+                latitude,
+                symbolCode,
+                symbolId,
+                regions,
+                pathOverride,
+                false);
+    }
+
+    public WelcomeCenter(
+            UUID id,
+            String name,
+            String description,
+            String callsign,
+            String ownerName,
+            String ownerCallsign,
+            String organizationName,
+            String organizationCallsign,
+            String contactName,
+            String contactCallsign,
+            String longitude,
+            String latitude,
+            String symbolCode,
+            String symbolId,
+            List<WelcomeRegion> regions,
+            DigiPath pathOverride,
+            boolean statisticsEnabled) {
+        this.statisticsEnabled = statisticsEnabled;
         setPathOverride(pathOverride);
         this.status = WelcomeCenterStatus.OPEN;
         this.id = id;

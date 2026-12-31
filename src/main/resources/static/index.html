@@ -6,13 +6,13 @@
     <title data-i18n="aprs-welcome-center.907bcd00">APRS Welcome Center</title>
     <link rel="icon" href="/favicon.ico?v=20260918-1" type="image/x-icon">
     <link rel="icon" href="/favicon.svg?v=20260918-1" type="image/svg+xml">
-    <script src="/i18n-catalogs.js?v=ownership1"></script>
-    <script src="/i18n-es.js?v=ownership1"></script>
-    <script src="/i18n-fr.js?v=ownership1"></script>
+    <script src="/i18n-catalogs.js?v=statistics3"></script>
+    <script src="/i18n-es.js?v=statistics3"></script>
+    <script src="/i18n-fr.js?v=statistics3"></script>
     <script src="/i18n.js?v=20261119-i18n2"></script>
     <script src="/theme.js?v=20261119-i18n2"></script>
     <link rel="stylesheet" href="/webjars/leaflet/1.9.4/leaflet.css">
-    <link rel="stylesheet" href="/app.css?v=20261119-i18n2">
+    <link rel="stylesheet" href="/app.css?v=statistics1">
 </head>
 <body>
     <header>
@@ -196,6 +196,33 @@
             </div>
         </div>
     </dialog>
+    <dialog id="statistics-dialog" class="wide-dialog" aria-labelledby="statistics-title">
+        <div class="dialog-content">
+            <div class="dialog-heading">
+                <div><h2 id="statistics-title" data-i18n="stats.title">Statistics</h2><p id="stats-center"></p></div>
+                <button type="button" data-stats-close class="icon-button" aria-label="Close" data-i18n-aria-label="close.7d9eb7ac">&times;</button>
+            </div>
+            <p id="stats-collection"></p>
+            <div class="stats-controls">
+                <label><span data-i18n="stats.period">Period</span><select id="stats-period"></select></label>
+                <label hidden><span data-i18n="stats.from">From</span><input type="date" id="stats-from"></label>
+                <label hidden><span data-i18n="stats.to">Through</span><input type="date" id="stats-to"></label>
+                <label hidden><span data-i18n="stats.search">Search</span><input type="search" id="stats-search"></label>
+                <label hidden><span data-i18n="stats.region">Region</span><select id="stats-region"></select></label>
+            </div>
+            <div id="stats-tabs" class="stats-controls"></div>
+            <p id="stats-message" role="status" class="form-message"></p>
+            <div id="stats-summary"></div>
+            <div id="stats-results" class="region-import-table"></div>
+            <div class="form-actions">
+                <button id="stats-prev" class="secondary" data-i18n="stats.prev">Previous</button>
+                <button id="stats-next" class="secondary" data-i18n="stats.next">Next</button>
+                <button id="stats-export" class="secondary" data-i18n="stats.csv">Export CSV</button>
+                <button id="stats-refresh" class="secondary" data-i18n="stats.refresh">Refresh</button>
+                <button data-stats-close data-i18n="close.7d9eb7ac">Close</button>
+            </div>
+        </div>
+    </dialog>
     <dialog id="center-dialog">
         <form id="center-form">
             <div class="dialog-heading">
@@ -244,11 +271,13 @@
                     <button type="button" id="select-center-location" class="secondary"><span data-i18n="select-from-map.7318ae73">Select from map</span></button>
                 </fieldset>
             </div>
+            <label class="poi-availability"><input type="checkbox" id="collect-statistics"> <span data-i18n="stats.collect">Keep lifetime statistics</span></label>
             <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
             <div class="form-actions">
                 <button type="button" id="delete-center-from-details" class="danger details-delete" hidden>
                     <span data-i18n="delete-welcome-center.413cd39f">Delete Welcome Center</span>
                 </button>
+                <button type="button" id="center-statistics" class="secondary" hidden data-i18n="stats.title">Statistics</button>
                 <button type="button" class="secondary" id="export-center" hidden><span data-i18n="migration.export">Export</span></button>
                 <button type="button" id="cancel-center" class="secondary"><span data-i18n="cancel.19766ed6">Cancel</span></button>
                 <button type="submit" id="save-center"><span data-i18n="create-welcome-center.325ea174">Create Welcome Center</span></button>
@@ -1292,7 +1321,8 @@
     <script src="/policy-content.js?v=20261119-text-required"></script>
     <script src="/policy-automation.js?v=20261119-i18n2"></script>
     <script src="/digipeater-path.js?v=1"></script>
-    <script src="/app.js?v=path1"></script>
+    <script src="/statistics.js?v=statistics3"></script>
+    <script src="/app.js?v=statistics1"></script>
     <script src="/migration.js?v=1"></script>
     <script src="/region-import.js?v=20261119-i18n2"></script>
     <script src="/points-of-interest.js?v=path1"></script>

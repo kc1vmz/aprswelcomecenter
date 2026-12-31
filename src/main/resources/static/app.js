@@ -1417,6 +1417,7 @@ async function saveCenter(event) {
         center[key] = value.trim() || null;
     });
     Object.assign(center, centerCommunications.value());
+    center.statisticsEnabled = document.querySelector("#collect-statistics").checked;
     center.pathOverride = digiPaths.value("center");
 
     submitButton.disabled = true;
@@ -1487,6 +1488,7 @@ function openEditDialog(id) {
 
 function openDialog() {
     centerMigration.reset(editingCenterId);
+    centerStatistics.reset(welcomeCenters.get(editingCenterId));
     digiPaths.load("center", welcomeCenters.get(editingCenterId)?.pathOverride);
     aprsSymbolPicker.load(document.querySelector("#center-form"), "symbolId");
     document.querySelector("#form-message").textContent = "";

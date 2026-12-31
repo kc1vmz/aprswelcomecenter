@@ -30,6 +30,7 @@ import com.kc1vmz.aprswc.object.CommunicationPolicy;
 import com.kc1vmz.aprswc.object.Station;
 import com.kc1vmz.aprswc.object.StationMessage;
 import com.kc1vmz.aprswc.object.StationPacket;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import com.kc1vmz.aprswc.utils.GeoFenceUtils;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -159,6 +160,7 @@ public class PolicyAutomationProcessor {
                             null,
                             dueAt,
                             now,
+                            false,
                             () -> resolved);
             } catch (RuntimeException error) {
                 LOG.error("Scheduled policy {} failed", id, error);
@@ -208,6 +210,7 @@ public class PolicyAutomationProcessor {
                         station.getId(),
                         now,
                         now,
+                        text.contains("!x!"),
                         () -> content.resolve(p, key));
             } catch (RuntimeException error) {
                 LOG.error("Shriek policy {} failed", p.getId(), error);
@@ -266,6 +269,7 @@ public class PolicyAutomationProcessor {
             UUID stationId,
             Instant due,
             Instant now,
+            boolean privatePacket,
             Supplier<String> resolve) {
         UUID token = claim(p, key, route, stationId == null ? null : to, due, now);
         if (token == null) return;
@@ -290,6 +294,12 @@ public class PolicyAutomationProcessor {
                 resolved,
                 route,
                 stationId == null ? p.getMessageType() : MessageType.MESSAGE);
+        if (stationId != null) {
+            outgoing.setStatisticsOrigin(privatePacket ? "PRIVATE" : "SHRIEK");
+            if (!privatePacket && p.getWelcomeCenter().isStatisticsEnabled())
+                new StatisticsRecorder(jdbc)
+                        .station(p.getWelcomeCenter().getId(), "SHRIEK_HEARD", to, route, null, null);
+        }
         if (stationId != null) identifiers.prepare(outgoing, p.getId(), p.getVersion(), key, token);
         Runnable onSent = () -> transaction.executeWithoutResult(tx -> {
             Instant sent = Instant.now();
@@ -302,6 +312,16 @@ public class PolicyAutomationProcessor {
             if (recorded == 1) {
                 outgoing.setSentTime(LocalDateTime.ofInstant(sent, ZoneId.systemDefault()));
                 messages.save(outgoing);
+                if (stationId == null && p.getWelcomeCenter().isStatisticsEnabled())
+                    new StatisticsRecorder(jdbc)
+                            .bulletin(
+                                    p.getWelcomeCenter().getId(),
+                                    route,
+                                    outgoing.getMessageType() == MessageType.STATUS_REPORT
+                                            ? "STATUS_REPORT_SENT"
+                                            : "BULLETIN_SENT",
+                                    null,
+                                    p.getId());
             }
         });
         boolean queued = stationId == null && communications.isNdjson(route)

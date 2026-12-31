@@ -20,6 +20,7 @@ package com.kc1vmz.aprswc.communication;
 import com.kc1vmz.aprswc.database.*;
 import com.kc1vmz.aprswc.exceptions.ApiFailure;
 import com.kc1vmz.aprswc.object.WelcomeCenter;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import java.util.*;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -143,5 +144,9 @@ public class CenterCommunicationRouting {
 
     public DigiPath stationPath(String to) {
         return DigiPath.station(jdbc, to);
+    }
+
+    public void bulletinSent(UUID center, String route, String path) {
+        new StatisticsRecorder(jdbc).bulletin(center, route, "BULLETIN_SENT", path, null);
     }
 }

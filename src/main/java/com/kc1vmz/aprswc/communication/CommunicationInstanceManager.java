@@ -341,7 +341,7 @@ public class CommunicationInstanceManager {
             w.send(
                     t -> t.sendMessage(from, to, content, path),
                     () -> permitted.getAsBoolean() && routing.permits(owner, id.toString()),
-                    () -> {});
+                    () -> routing.bulletinSent(owner, id.toString(), path));
         });
     }
 

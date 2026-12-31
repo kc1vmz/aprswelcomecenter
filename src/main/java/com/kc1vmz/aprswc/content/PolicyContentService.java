@@ -33,7 +33,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PolicyContentService {
@@ -82,10 +81,6 @@ public class PolicyContentService {
                 throw new ApiFailure(
                         HttpStatus.BAD_REQUEST, "INVALID_TINYTOPICS_PARAMETER_F8C204", "Invalid TinyTopics parameter");
         });
-    }
-
-    private static ResponseStatusException invalid(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     public String resolve(CommunicationPolicy policy) {

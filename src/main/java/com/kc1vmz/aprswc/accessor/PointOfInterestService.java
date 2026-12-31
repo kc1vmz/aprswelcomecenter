@@ -24,6 +24,7 @@ import com.kc1vmz.aprswc.constants.AprsSymbols;
 import com.kc1vmz.aprswc.database.*;
 import com.kc1vmz.aprswc.exceptions.ApiFailure;
 import com.kc1vmz.aprswc.object.*;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,7 +32,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PointOfInterestService {
@@ -293,6 +293,7 @@ public class PointOfInterestService {
             p.setId(UUID.randomUUID());
             p.setWelcomeCenter(center);
         }
+        boolean availabilityChanged = p.isTemporarilyUnavailable() != edit.temporarilyUnavailable();
         p.setName(name);
         p.setDescription(description);
         p.setSymbolCode(edit.symbolCode());
@@ -301,6 +302,19 @@ public class PointOfInterestService {
         p.setPathOverride(edit.pathOverride());
         p.setBeaconGeneration(p.getBeaconGeneration() + 1);
         p = pois.saveAndFlush(p);
+        if (notify
+                && center.isStatisticsEnabled()
+                && (previous == null || availabilityChanged || !previous.name().equals(name)))
+            events.publishEvent(new StatisticsRecorder.Point(
+                    centerId,
+                    p.getId(),
+                    name,
+                    previous == null
+                            ? "POI_CREATED"
+                            : availabilityChanged
+                                    ? (p.isTemporarilyUnavailable() ? "POI_UNAVAILABLE" : "POI_AVAILABLE")
+                                    : "POI_RENAMED",
+                    !center.isOpen() ? "CLOSED" : p.isTemporarilyUnavailable() ? "UNAVAILABLE" : "AVAILABLE"));
         if (notify) events.publishEvent(new Changed(previous, snapshot(p)));
         return view(p);
     }
@@ -314,6 +328,9 @@ public class PointOfInterestService {
             throw new ApiFailure(
                     HttpStatus.CONFLICT, "POI_CHANGED", "Point of Interest changed. Refresh and try again.");
         var previous = snapshot(p);
+        if (p.getWelcomeCenter().isStatisticsEnabled())
+            events.publishEvent(
+                    new StatisticsRecorder.Point(centerId, p.getId(), p.getName(), "POI_DELETED", "DELETED"));
         pois.delete(p);
         pois.flush();
         events.publishEvent(new Changed(previous, null));
@@ -395,9 +412,5 @@ public class PointOfInterestService {
                     latitude ? "INVALID_LATITUDE" : "INVALID_LONGITUDE",
                     (latitude ? "Latitude" : "Longitude") + " must be valid APRS notation or decimal degrees");
         }
-    }
-
-    private static ResponseStatusException error(HttpStatus status, String message) {
-        return new ResponseStatusException(status, message);
     }
 }

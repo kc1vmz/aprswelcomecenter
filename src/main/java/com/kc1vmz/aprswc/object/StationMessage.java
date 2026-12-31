@@ -61,6 +61,18 @@ public class StationMessage {
         originPolicyVersion = version;
     }
 
+    @Transient
+    @JsonIgnore
+    private String statisticsOrigin = "MANUAL";
+
+    public String getStatisticsOrigin() {
+        return statisticsOrigin;
+    }
+
+    public void setStatisticsOrigin(String origin) {
+        statisticsOrigin = origin;
+    }
+
     @Id
     private UUID id;
 
@@ -193,6 +205,37 @@ public class StationMessage {
             UUID originPolicyId,
             Long originPolicyVersion,
             boolean standalone) {
+        this(
+                id,
+                callsignTo,
+                callsignFrom,
+                welcomeCenter,
+                sentTime,
+                content,
+                packetProcessorId,
+                messageType,
+                messageIdentifier,
+                originPolicyId,
+                originPolicyVersion,
+                standalone,
+                "MANUAL");
+    }
+
+    public StationMessage(
+            UUID id,
+            String callsignTo,
+            String callsignFrom,
+            WelcomeCenter welcomeCenter,
+            LocalDateTime sentTime,
+            String content,
+            String packetProcessorId,
+            MessageType messageType,
+            String messageIdentifier,
+            UUID originPolicyId,
+            Long originPolicyVersion,
+            boolean standalone,
+            String statisticsOrigin) {
+        this.statisticsOrigin = statisticsOrigin;
         this.standalone = standalone;
         this.originPolicyId = originPolicyId;
         this.originPolicyVersion = originPolicyVersion;

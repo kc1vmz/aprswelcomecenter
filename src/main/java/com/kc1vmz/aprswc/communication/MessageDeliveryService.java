@@ -19,6 +19,7 @@ package com.kc1vmz.aprswc.communication;
 
 import com.kc1vmz.aprswc.database.*;
 import com.kc1vmz.aprswc.object.StationMessage;
+import com.kc1vmz.aprswc.statistics.StatisticsRecorder;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
@@ -104,7 +105,7 @@ public class MessageDeliveryService {
         if (m.getId() == null) m.setId(UUID.randomUUID());
         Instant now = Instant.now();
         int inserted = jdbc.update(
-                "insert into message_deliveries(id,identifier,sender,recipient,route,center_id,policy_id,policy_version,occurrence_key,claim_token,content,created_at,next_attempt,expires_at,standalone,state) select ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PENDING' where not exists(select 1 from message_deliveries where id=?)",
+                "insert into message_deliveries(id,identifier,sender,recipient,route,center_id,policy_id,policy_version,occurrence_key,claim_token,content,created_at,next_attempt,expires_at,standalone,statistics_origin,state) select ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PENDING' where not exists(select 1 from message_deliveries where id=?)",
                 m.getId(),
                 m.getMessageIdentifier(),
                 m.getCallsignFrom().toUpperCase(Locale.ROOT),
@@ -120,6 +121,7 @@ public class MessageDeliveryService {
                 Timestamp.from(now.plusSeconds(2)),
                 Timestamp.from(now.plusSeconds(900)),
                 m.isStandalone(),
+                m.getStatisticsOrigin(),
                 m.getId());
         if (inserted == 1) {
             jdbc.update(
@@ -223,11 +225,12 @@ public class MessageDeliveryService {
     }
 
     private void finish(UUID id, String state, Instant now) {
-        jdbc.update(
+        int changed = jdbc.update(
                 "update message_deliveries set state=?,completed_at=? where id=? and " + ACTIVE,
                 state,
                 Timestamp.from(now),
                 id);
+        if (changed == 1 && state.equals("EXHAUSTED")) StatisticsRecorder.delivery(jdbc, id, "MESSAGE_EXHAUSTED", now);
         hooks.remove(id);
     }
 
@@ -397,7 +400,7 @@ public class MessageDeliveryService {
             Delivery d = get(id);
             if (jdbc.queryForObject(
                             "select count(*) from message_deliveries where id=? and lease=?", Integer.class, id, lease)
-                    != 1) return false;
+                    != 1) return null;
             jdbc.update(
                     "update message_deliveries set attempts=attempts+1,first_sent=coalesce(first_sent,?),last_sent=?,expires_at=case when first_sent is null then ? else expires_at end,next_attempt=?,state=case when state in ('PENDING','AWAITING_ACK') then 'AWAITING_ACK' else state end,lease=null,lease_until=null where id=?",
                     Timestamp.from(now),
@@ -432,6 +435,8 @@ public class MessageDeliveryService {
             }
             return d.first() == null;
         });
+        if (first == null) return;
+        StatisticsRecorder.delivery(jdbc, id, first ? "MESSAGE_SENT" : "MESSAGE_RETRANSMITTED", now);
         Hooks h = hooks.remove(id);
         if (Boolean.TRUE.equals(first) && h != null) h.sent().run();
     }
@@ -459,11 +464,13 @@ public class MessageDeliveryService {
         if (ids.isEmpty()) return;
         UUID id = ids.getFirst();
         // Preserve an in-flight lease so its successful write is still counted if ACK raced with the callback.
-        jdbc.update(
-                "update message_deliveries set state=?,completed_at=? where id=? and state <> 'ACKNOWLEDGED'",
+        int changed = jdbc.update(
+                "update message_deliveries set state=?,completed_at=? where id=? and state <> 'ACKNOWLEDGED' and state<>?",
                 state,
                 Timestamp.from(Instant.now()),
-                id);
+                id,
+                state);
+        if (changed == 1) StatisticsRecorder.delivery(jdbc, id, "MESSAGE_" + state, Instant.now());
         hooks.remove(id);
     }
 

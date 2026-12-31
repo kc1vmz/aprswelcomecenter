@@ -20,11 +20,17 @@ package com.kc1vmz.aprswc.utils;
 import com.kc1vmz.aprswc.enumeration.DistanceUnit;
 import com.kc1vmz.aprswc.enumeration.RegionType;
 import com.kc1vmz.aprswc.object.StationPosition;
+import com.kc1vmz.aprswc.object.WelcomeCenter;
 import com.kc1vmz.aprswc.object.WelcomeRegion;
 import org.springframework.stereotype.Component;
 
 @Component
 public class GeoFenceUtils {
+    public boolean isInWelcomeCenter(WelcomeCenter center, StationPosition position) {
+        return center.getRegions() != null
+                && center.getRegions().stream().anyMatch(region -> isInGeoFenceRegion(region, position));
+    }
+
     public boolean isInGeofenceCircle(
             String longitudeCenter,
             String latitudeCenter,
